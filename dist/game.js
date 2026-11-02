@@ -13,10 +13,11 @@
   if (!Number.isSafeInteger(best)) best = 0;
   let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
   let keyboardMode = false, drag = null, hovered = null, lock = false, ignoreClickUntil = 0;
+  let cutPicking = false, cutEdit = null;
   let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
   try {
     const saved = JSON.parse(read(SAVE_KEY));
-    if (E.validState(saved)) { state = saved; state.over = !E.hasMoves(state.board, state.tray); }
+    state = E.restore(saved);
   } catch { /* An invalid or old save starts a fresh game. */ }
   if (!state) state = E.newGame();
   best = Math.max(best, state.score);
@@ -51,7 +52,7 @@
     try {
       if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
       if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
-      const notes = kind === 'clear' ? [523.25, 659.25, 783.99] : kind === 'over' ? [392, 329.63, 261.63] : [330];
+      const notes = kind === 'cut' ? [880, 1174.66] : kind === 'clear' ? [523.25, 659.25, 783.99] : kind === 'over' ? [392, 329.63, 261.63] : [330];
       notes.forEach((frequency, i) => {
         const osc = audioContext.createOscillator(), gain = audioContext.createGain();
         const now = audioContext.currentTime + i * .08;
@@ -86,6 +87,8 @@
   function renderTray() {
     const activeSlot = document.activeElement?.dataset?.slot;
     tray.replaceChildren();
+    tray.classList.toggle('expanded', state.tray.length > 3);
+    tray.classList.toggle('cut-picking', cutPicking);
     state.tray.forEach((piece, i) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'tray-slot'; button.dataset.slot = i;
@@ -95,6 +98,8 @@
         button.setAttribute('aria-label', `${i + 1}번 ${colorNames[piece.color]} 블록, ${shape.rows}행 ${shape.cols}열 모양 ${shape.cells.length}칸${fits ? '' : ', 현재 공간 부족'}`);
         button.setAttribute('aria-pressed', String(selected === i));
         button.classList.toggle('selected', selected === i); button.classList.toggle('unavailable', !fits);
+        button.classList.toggle('cut-ready', cutPicking && shape.cells.length > 1);
+        button.classList.toggle('fragment-slot', piece.shape === 'custom');
         button.disabled = state.over;
         const number = document.createElement('span'); number.className = 'slot-number'; number.textContent = i + 1; number.setAttribute('aria-hidden', 'true');
         button.append(number, pieceElement(piece));
@@ -103,7 +108,7 @@
     });
     if (activeSlot !== undefined) tray.querySelector(`[data-slot="${activeSlot}"]:not(:disabled)`)?.focus({ preventScroll: true });
     const left = state.tray.filter(Boolean).length;
-    $('tray-count').textContent = left === 3 ? '3개를 모두 놓으면 새 블록이 나와요' : `${left}개 남았어요 · 모두 놓으면 다음 세트`;
+    $('tray-count').textContent = `${left}개 남음 · 모두 놓으면 다음 세트`;
   }
   function renderStats() {
     $('score').textContent = state.score.toLocaleString('ko-KR'); $('best-score').textContent = best.toLocaleString('ko-KR');
@@ -111,6 +116,14 @@
     $('combo-strip').classList.toggle('active', state.combo > 0);
     $('combo-text').textContent = state.combo ? `콤보 ×${state.combo} · ${3 - state.misses}번 안에 한 줄 더!` : '한 줄을 채우면 콤보 시작!';
     document.querySelectorAll('.combo-dots i').forEach((el, i) => el.classList.toggle('on', state.combo > 0 && i < 3 - state.misses));
+    const cutButton = $('cut-button');
+    $('cuts-left').textContent = state.cutsLeft;
+    $('cut-button-label').textContent = cutPicking ? '선택 취소' : '블록 자르기';
+    cutButton.disabled = !E.canCut(state) || state.over;
+    cutButton.classList.toggle('picking', cutPicking);
+    cutButton.classList.toggle('rescue', !state.over && !E.hasMoves(state.board, state.tray));
+    cutButton.setAttribute('aria-pressed', String(cutPicking));
+    cutButton.setAttribute('aria-label', `${cutPicking ? '자를 블록 선택 취소' : '블록 자르기'}, ${state.cutsLeft}회 남음`);
   }
   function setHint(message, warning = false, temporary = false) {
     clearTimeout(hintTimer);
@@ -121,6 +134,8 @@
   }
   function defaultHint() {
     if (state.over) return setHint('놓을 공간이 없어요. 새 게임으로 다시 도전하세요.', true);
+    if (cutPicking) return setHint('아래에서 자를 블록을 고르세요 · Esc로 취소');
+    if (!E.hasMoves(state.board, state.tray)) return setHint('아직 끝이 아니에요! 블록을 잘라 공간에 맞춰보세요.', true);
     if (selected !== null) return setHint('모양의 왼쪽 위가 올 칸을 누르세요 · Esc로 선택 취소');
     setHint('블록을 선택한 뒤 원하는 칸을 눌러도 좋아요');
   }
@@ -130,13 +145,71 @@
     selected = slot; keyboardMode = keyboard; hovered = null;
     renderBoard(); renderTray(); defaultHint();
     const available = E.placements(state.board, state.tray[slot]);
-    if (!available.length) setHint('지금은 놓을 공간이 없어요. 다른 블록으로 줄을 비워보세요.', true);
+    if (!available.length) setHint(state.cutsLeft ? '공간이 부족해요. ‘블록 자르기’로 모양을 바꿔보세요.' : '지금은 놓을 공간이 없어요. 다른 블록으로 줄을 비워보세요.', true);
     if (keyboard) {
       const [r, c] = available[0] || [0, 0]; cursor = { row: r, col: c };
       board.focus({ preventScroll: true }); showPreview(r, c);
     }
     announce(`${slot + 1}번 블록 선택. ${available.length ? '보드에 배치하세요.' : '현재 놓을 공간이 없습니다.'}`);
     return true;
+  }
+  function startCut() {
+    if (lock || state.over || anyDialog() || !E.canCut(state)) return;
+    cleanDrag(); clearPreview();
+    if (cutPicking) { cutPicking = false; render(); return; }
+    if (selected !== null && E.getShape(state.tray[selected])?.cells.length > 1) { openCut(selected); return; }
+    selected = null; cutPicking = true; keyboardMode = false; render();
+    announce('자를 블록을 선택하세요. 한 판에 세 번 자를 수 있습니다.');
+  }
+  function openCut(slot) {
+    const piece = state.tray[slot], shape = E.getShape(piece);
+    if (lock || state.over || anyDialog() || !E.canCut(state) || !shape) return;
+    if (shape.cells.length <= 1) { setHint('한 칸 블록은 더 자를 수 없어요.', true, true); return; }
+    cleanDrag(); cutPicking = false; selected = slot; hovered = null; keyboardMode = false;
+    cutEdit = { slot, row: null, col: null };
+    render();
+    const grid = $('cut-grid'); grid.replaceChildren(); grid.className = `color-${piece.color}`;
+    grid.style.setProperty('--cols', shape.cols); grid.style.setProperty('--rows', shape.rows);
+    shape.cells.forEach(([r, c]) => {
+      const cell = document.createElement('button'); cell.type = 'button'; cell.className = 'cut-cell piece-cell';
+      cell.id = `cut-cell-${r}-${c}`; cell.style.gridRow = r + 1; cell.style.gridColumn = c + 1;
+      cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열 마디 선택`); cell.setAttribute('aria-pressed', 'false');
+      cell.addEventListener('click', () => previewCut(r, c)); grid.append(cell);
+    });
+    $('cut-preview').innerHTML = '<p>위를 눌러 결과를 확인하세요.</p>';
+    $('cut-piece-count').textContent = '미리보기';
+    $('cut-cost').textContent = `남은 컷 ${state.cutsLeft}회 · 확정할 때만 1회 사용해요.`;
+    $('confirm-cut').disabled = true; $('cut-dialog').showModal();
+  }
+  function previewCut(row, col) {
+    if (!cutEdit) return;
+    const pieces = E.splitPiece(state.tray[cutEdit.slot], row, col);
+    if (!pieces) return;
+    cutEdit.row = row; cutEdit.col = col;
+    $('cut-grid').querySelectorAll('button').forEach(button => {
+      const active = button.id === `cut-cell-${row}-${col}`;
+      button.classList.toggle('cut-target', active); button.setAttribute('aria-pressed', String(active));
+    });
+    const preview = $('cut-preview'); preview.replaceChildren();
+    pieces.forEach((piece, index) => {
+      const part = document.createElement('div'); part.className = 'cut-result-piece';
+      const label = document.createElement('span'); label.textContent = `${E.getShape(piece).cells.length}칸${index === pieces.length - 1 ? ' · 떼어낸 마디' : ''}`;
+      part.append(pieceElement(piece, 17), label); preview.append(part);
+    });
+    const total = pieces.reduce((sum, piece) => sum + E.getShape(piece).cells.length, 0);
+    $('cut-piece-count').textContent = `${pieces.length}조각 · 총 ${total}칸 그대로`;
+    $('confirm-cut').disabled = false;
+    announce(`${pieces.map(piece => E.getShape(piece).cells.length + '칸').join(', ')} 블록으로 나뉩니다. 확정하면 컷 한 번을 사용합니다.`);
+  }
+  function confirmCut() {
+    if (!cutEdit || cutEdit.row === null) return;
+    const result = E.cut(state, cutEdit.slot, cutEdit.row, cutEdit.col);
+    if (!result) return;
+    state = result.state; selected = null; hovered = null; cutPicking = false;
+    $('cut-dialog').close(); cutEdit = null; render(); save(); playTone('cut');
+    setHint(`${result.pieces.length}조각으로 나눴어요! 각 조각을 따로 놓아보세요.`, false, true);
+    announce(`${result.pieces.length}조각으로 잘랐습니다. 남은 컷 ${state.cutsLeft}회.`);
+    tray.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
   }
   function clearPreview() {
     renderBoard(); hovered = null; board.removeAttribute('aria-activedescendant');
@@ -228,6 +301,7 @@
     const button = event.target.closest('[data-slot]');
     if (!button || button.disabled) return;
     const slot = Number(button.dataset.slot);
+    if (cutPicking) { event.preventDefault(); openCut(slot); return; }
     if (!selectSlot(slot)) return;
     event.preventDefault();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null };
@@ -255,7 +329,10 @@
   tray.addEventListener('click', event => {
     if (event.detail !== 0) return;
     const button = event.target.closest('[data-slot]');
-    if (button && !button.disabled) selectSlot(Number(button.dataset.slot), true);
+    if (button && !button.disabled) {
+      if (cutPicking) openCut(Number(button.dataset.slot));
+      else selectSlot(Number(button.dataset.slot), true);
+    }
   });
   board.addEventListener('pointermove', event => {
     if (drag || selected === null || state.over || event.pointerType === 'touch') return;
@@ -272,13 +349,18 @@
   document.addEventListener('keydown', event => {
     if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') {
-      cleanDrag(); selected = null; hovered = null; keyboardMode = false; render(); board.removeAttribute('aria-activedescendant'); return;
+      cleanDrag(); selected = null; hovered = null; keyboardMode = false; cutPicking = false; render(); board.removeAttribute('aria-activedescendant'); return;
     }
     if (event.key === 'Tab' && selected !== null) {
       cleanDrag(); selected = null; hovered = null; keyboardMode = false; renderBoard(); renderTray(); defaultHint(); return;
     }
     if (lock || state.over || drag) return;
-    if (/^[123]$/.test(event.key)) { event.preventDefault(); selectSlot(Number(event.key) - 1, true); return; }
+    if (event.key.toLowerCase() === 'c') { event.preventDefault(); startCut(); return; }
+    if (/^[1-9]$/.test(event.key)) {
+      event.preventDefault();
+      if (cutPicking) openCut(Number(event.key) - 1); else selectSlot(Number(event.key) - 1, true);
+      return;
+    }
     if (selected === null) return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault(); keyboardMode = true;
@@ -304,7 +386,7 @@
   function restart() {
     clearTimeout(endTimer); clearTimeout(unlockTimer); clearTimeout(hintTimer); clearTimeout(gainTimer);
     cleanDrag(); document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
-    state = E.newGame(); initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false;
+    state = E.newGame(); initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false; cutPicking = false; cutEdit = null;
     $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
     board.removeAttribute('aria-activedescendant'); render(); save(); announce('새 게임을 시작했습니다. 블록을 선택하세요.');
   }
@@ -315,6 +397,8 @@
     if (state.over || state.moves === 0) restart(); else $('restart-dialog').showModal();
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
+  $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);
+  $('cut-dialog').addEventListener('close', () => { if (cutEdit) { cutEdit = null; selected = null; hovered = null; render(); } });
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
     const rect = dialog.getBoundingClientRect();

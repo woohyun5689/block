@@ -76,7 +76,7 @@ test('a blocked large piece does not end the game if a smaller one fits', () => 
   assert.equal(E.hasMoves(board, [square, null, square]), false);
 });
 test('game ends when all remaining pieces are blocked', () => {
-  const s = fixture(); s.board = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r + c) % 2));
+  const s = fixture(); s.cutsLeft = 0; s.board = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r + c) % 2));
   s.tray = [dot, square, square];
   const r = E.place(s, 0, 0, 0); assert.equal(r.state.over, true);
   assert.equal(E.place(r.state, 1, 0, 0), null);
@@ -90,7 +90,7 @@ test('random complete games preserve board, score and terminal-state invariants'
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   let totalMoves = 0;
   for (let game = 0; game < 100; game++) {
-    let s = E.newGame(random), moves = 0;
+    let s = E.newGame(random), moves = 0; s.cutsLeft = 0;
     while (!s.over && moves < 1000) {
       const options = s.tray.flatMap((piece, slot) => E.placements(s.board, piece).map(([r, c]) => [slot, r, c]));
       assert.ok(options.length > 0);
@@ -103,4 +103,99 @@ test('random complete games preserve board, score and terminal-state invariants'
     assert.ok(s.over, 'random game reaches a real terminal state');
   }
   assert.ok(totalMoves > 1000);
+});
+
+test('cutting the middle of a five-cell line produces 2 + 2 + 1 without losing cells', () => {
+  const piece = { shape: 'h5', color: 2 }, original = JSON.stringify(piece);
+  const parts = E.splitPiece(piece, 0, 2);
+  assert.deepEqual(parts.map(p => E.getShape(p).cells.length), [2, 2, 1]);
+  assert.deepEqual(parts[0].cells, [[0, 0], [0, 1]]);
+  assert.deepEqual(parts[1].cells, [[0, 0], [0, 1]]);
+  assert.ok(parts.every(p => p.color === 2)); assert.equal(JSON.stringify(piece), original);
+});
+test('cutting a T junction creates four independently placeable pieces', () => {
+  const parts = E.splitPiece({ shape: 't1', color: 3 }, 0, 1);
+  assert.equal(parts.length, 4);
+  assert.ok(parts.every(p => E.getShape(p).cells.length === 1));
+  const board = E.emptyBoard(); parts.forEach((part, i) => {
+    assert.ok(E.canPlace(board, part, i * 2, i * 2)); board[i * 2][i * 2] = part.color;
+  });
+});
+test('a hole in a 3×3 square remains one connected ring plus the cut cell', () => {
+  const parts = E.splitPiece({ shape: 'bigSquare', color: 1 }, 1, 1);
+  assert.deepEqual(parts.map(p => E.getShape(p).cells.length), [8, 1]);
+  const board = E.emptyBoard(); board[1][1] = 2;
+  assert.ok(E.canPlace(board, parts[0], 0, 0));
+  const secondCut = E.splitPiece(parts[0], 0, 1);
+  assert.equal(secondCut.reduce((n, p) => n + E.getShape(p).cells.length, 0), 8);
+});
+test('cutting consumes exactly one charge without points, moves, board or combo changes', () => {
+  const s = fixture(); s.tray = [null, { shape: 'h5', color: 5 }, square];
+  s.combo = 2; s.maxCombo = 2; s.misses = 1; s.score = 120; s.moves = 5; s.board[7][7] = 4;
+  const before = JSON.stringify(s), result = E.cut(s, 1, 0, 2);
+  assert.equal(result.state.cutsLeft, 2); assert.equal(result.state.tray.length, 4);
+  for (const key of ['score', 'moves', 'combo', 'misses', 'maxCombo', 'lines']) assert.equal(result.state[key], s[key]);
+  assert.deepEqual(result.state.board, s.board); assert.equal(JSON.stringify(s), before);
+  assert.ok(E.validState(result.state));
+});
+test('a single cell, a gap, an out-of-bounds cell, a spent charge and an ended game cannot be cut', () => {
+  const s = fixture(), before = JSON.stringify(s);
+  assert.equal(E.cut(s, 0, 0, 0), null); assert.equal(E.cut(s, 1, -1, 0), null);
+  assert.equal(E.cut(s, 1, 3, 3), null); assert.equal(E.cut(s, 8, 0, 0), null);
+  assert.equal(E.splitPiece({ shape: 'corner1', color: 1 }, 0, 1), null);
+  assert.equal(E.cut({ ...s, cutsLeft: 0 }, 1, 0, 0), null);
+  assert.equal(E.cut({ ...s, over: true }, 1, 0, 0), null);
+  assert.equal(JSON.stringify(s), before);
+});
+test('blocked pieces remain playable through a cut, then the released cell can be placed', () => {
+  const s = fixture(); s.board = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r + c) % 2));
+  s.tray = [square, square, null];
+  assert.equal(E.hasMoves(s.board, s.tray), false); assert.equal(E.canContinue(s), true);
+  const cut = E.cut(s, 0, 0, 0); assert.equal(cut.state.over, false);
+  assert.equal(E.getShape(cut.state.tray[1]).cells.length, 1);
+  const placed = E.place(cut.state, 1, 0, 0); assert.ok(placed); assert.equal(placed.gained, 10);
+  assert.equal(E.canContinue({ ...s, cutsLeft: 0 }), false);
+});
+test('a new tray waits for every cut fragment and never replenishes cut charges', () => {
+  const s = fixture(); s.tray = [{shape:'h5',color:1}, null, null];
+  let next = E.cut(s, 0, 0, 2).state;
+  let result = E.place(next, 0, 0, 0, () => 0); assert.equal(result.newTray, false);
+  result = E.place(result.state, 1, 2, 0, () => 0); assert.equal(result.newTray, false);
+  result = E.place(result.state, 2, 4, 0, () => 0); assert.equal(result.newTray, true);
+  assert.equal(result.state.tray.length, 3); assert.equal(result.state.cutsLeft, 2);
+});
+test('custom shapes and charges survive saving; legacy saves migrate without clearing the board', () => {
+  const cut = E.cut(fixture(), 1, 0, 0).state;
+  assert.deepEqual(E.restore(JSON.parse(JSON.stringify(cut))), cut);
+  const old = fixture(); old.version = 1; delete old.cutsLeft; old.board[7][7] = 3; old.score = 990;
+  const restored = E.restore(old); assert.equal(restored.version, 2); assert.equal(restored.cutsLeft, 3);
+  assert.deepEqual(restored.board, old.board); assert.equal(restored.score, 990);
+  for (const bad of [
+    { ...cut, cutsLeft: -1 }, { ...cut, cutsLeft: 4 },
+    { ...cut, tray: [{shape:'custom',color:1,cells:[[0,0],[0,0]]}] },
+    { ...cut, tray: [{shape:'custom',color:1,cells:[[0,0],[2,2]]}] },
+    { ...cut, tray: [{shape:'custom',color:1,cells:[[1,1]]}] }
+  ]) assert.equal(E.restore(bad), null);
+});
+test('random cut-mode games preserve cells on cutting and reach a real terminal state', () => {
+  let seed = 98712;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const cellCount = s => s.tray.reduce((n, p) => n + (E.getShape(p)?.cells.length || 0), 0);
+  for (let game = 0; game < 100; game++) {
+    let s = E.newGame(random), actions = 0;
+    while (!s.over && actions++ < 1000) {
+      const options = s.tray.flatMap((piece, slot) => E.placements(s.board, piece).map(([r, c]) => [slot, r, c]));
+      if (E.canCut(s) && (!options.length || random() < .12)) {
+        const slots = s.tray.flatMap((p, i) => E.getShape(p)?.cells.length > 1 ? [i] : []);
+        const slot = slots[Math.floor(random() * slots.length)], shape = E.getShape(s.tray[slot]);
+        const [r, c] = shape.cells[Math.floor(random() * shape.cells.length)];
+        const next = E.cut(s, slot, r, c).state; assert.equal(cellCount(next), cellCount(s)); s = next;
+      } else {
+        assert.ok(options.length); const [slot, r, c] = options[Math.floor(random() * options.length)];
+        s = E.place(s, slot, r, c, random).state;
+      }
+      assert.ok(E.validState(s)); assert.equal(s.over, !E.canContinue(s));
+    }
+    assert.ok(s.over);
+  }
 });

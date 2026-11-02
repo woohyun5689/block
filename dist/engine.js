@@ -5,6 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const SIZE = 8;
+  const CUTS_PER_GAME = 3;
   const patterns = [
     ['dot', ['1']], ['h2', ['11']], ['v2', ['1', '1']],
     ['h3', ['111']], ['v3', ['1', '1', '1']],
@@ -31,8 +32,45 @@
   }));
   const shapeMap = new Map(SHAPES.map(shape => [shape.id, shape]));
   const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-  const getShape = piece => piece && shapeMap.get(piece.shape);
+  function getShape(piece) {
+    if (!piece) return undefined;
+    if (piece.shape !== 'custom') return shapeMap.get(piece.shape);
+    const cells = piece.cells;
+    if (!Array.isArray(cells) || cells.length < 1 || cells.length > 9 || !cells.every(p =>
+      Array.isArray(p) && p.length === 2 && p.every(v => Number.isInteger(v) && v >= 0 && v < 5))) return undefined;
+    if (new Set(cells.map(p => p.join(','))).size !== cells.length ||
+      Math.min(...cells.map(p => p[0])) !== 0 || Math.min(...cells.map(p => p[1])) !== 0 || components(cells).length !== 1) return undefined;
+    return { id: 'custom', cells, rows: Math.max(...cells.map(p => p[0])) + 1, cols: Math.max(...cells.map(p => p[1])) + 1 };
+  }
   const copy = value => JSON.parse(JSON.stringify(value));
+  function components(cells) {
+    const remaining = new Map(cells.map(([r, c]) => [`${r},${c}`, [r, c]])), groups = [];
+    while (remaining.size) {
+      const first = remaining.values().next().value, queue = [first], group = [];
+      remaining.delete(first.join(','));
+      for (let i = 0; i < queue.length; i++) {
+        const [r, c] = queue[i]; group.push([r, c]);
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const key = `${r + dr},${c + dc}`;
+          if (remaining.has(key)) { queue.push(remaining.get(key)); remaining.delete(key); }
+        }
+      }
+      groups.push(group);
+    }
+    return groups;
+  }
+  function fragment(cells, color) {
+    const minR = Math.min(...cells.map(p => p[0])), minC = Math.min(...cells.map(p => p[1]));
+    return { shape: 'custom', color, cells: cells.map(([r, c]) => [r - minR, c - minC]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) };
+  }
+  function splitPiece(piece, row, col) {
+    const shape = getShape(piece);
+    if (!shape || shape.cells.length <= 1 || !shape.cells.some(([r, c]) => r === row && c === col)) return null;
+    const rest = shape.cells.filter(([r, c]) => r !== row || c !== col);
+    const parts = components(rest).sort((a, b) => b.length - a.length);
+    // The cut-out cell is preserved as a separate piece: cutting never destroys tiles.
+    return [...parts.map(cells => fragment(cells, piece.color)), fragment([[row, col]], piece.color)];
+  }
   function deal(random = Math.random) {
     return Array.from({ length: 3 }, () => ({
       shape: SHAPES[Math.min(SHAPES.length - 1, Math.floor(random() * SHAPES.length))].id,
@@ -55,6 +93,22 @@
     return result;
   }
   const hasMoves = (board, tray) => tray.some(piece => piece && placements(board, piece).length > 0);
+  function canCut(state) {
+    return state.cutsLeft > 0 && state.tray.some(piece => (getShape(piece)?.cells.length || 0) > 1);
+  }
+  function canContinue(state) {
+    return hasMoves(state.board, state.tray) || (canCut(state) && state.board.some(row => row.includes(0)));
+  }
+  function cut(state, slot, row, col) {
+    if (state.over || !canCut(state)) return null;
+    const pieces = splitPiece(state.tray[slot], row, col);
+    if (!pieces) return null;
+    const next = copy(state);
+    next.tray = next.tray.flatMap((piece, i) => i === slot ? pieces : piece ? [piece] : []);
+    next.cutsLeft--;
+    next.over = !canContinue(next);
+    return { state: next, pieces };
+  }
   function fullLines(board) {
     const rows = [], cols = [];
     for (let i = 0; i < SIZE; i++) {
@@ -74,8 +128,8 @@
     return fullLines(next);
   }
   function newGame(random = Math.random) {
-    return { version: 1, board: emptyBoard(), tray: deal(random), score: 0, lines: 0,
-      moves: 0, combo: 0, misses: 0, maxCombo: 0, over: false };
+    return { version: 2, board: emptyBoard(), tray: deal(random), score: 0, lines: 0,
+      moves: 0, combo: 0, misses: 0, maxCombo: 0, cutsLeft: CUTS_PER_GAME, over: false };
   }
   function place(state, slot, row, col, random = Math.random) {
     const piece = state.tray[slot];
@@ -101,16 +155,27 @@
     next.tray[slot] = null;
     const newTray = next.tray.every(p => p === null);
     if (newTray) next.tray = deal(random);
-    next.over = !hasMoves(next.board, next.tray);
+    next.over = !canContinue(next);
     return { state: next, gained, cleared, placed, color: piece.color, allClear, newTray };
   }
   function validState(value) {
-    if (!value || value.version !== 1 || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
+    if (!value || ![1, 2].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
     if (!value.board.every(row => Array.isArray(row) && row.length === SIZE && row.every(v => Number.isInteger(v) && v >= 0 && v <= 6))) return false;
-    if (!Array.isArray(value.tray) || value.tray.length !== 3 || value.tray.every(p => p === null)) return false;
-    if (!value.tray.every(p => p === null || (p && shapeMap.has(p.shape) && Number.isInteger(p.color) && p.color >= 1 && p.color <= 6))) return false;
+    if (!Array.isArray(value.tray) || value.tray.length < 1 || value.tray.length > 15 || value.tray.every(p => p === null)) return false;
+    if (value.version === 1 && value.tray.length !== 3) return false;
+    if (!value.tray.every(p => p === null || (getShape(p) && Number.isInteger(p.color) && p.color >= 1 && p.color <= 6))) return false;
+    if (value.tray.reduce((sum, piece) => sum + (getShape(piece)?.cells.length || 0), 0) > 27) return false;
+    if (value.version === 2 && (!Number.isInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > CUTS_PER_GAME)) return false;
     if (!['score', 'lines', 'moves', 'combo', 'misses', 'maxCombo'].every(k => Number.isSafeInteger(value[k]) && value[k] >= 0)) return false;
     return typeof value.over === 'boolean' && value.misses <= 3 && value.combo <= value.maxCombo && fullLines(value.board).count === 0;
   }
-  return { SIZE, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves, fullLines, preview, newGame, place, validState };
+  function restore(value) {
+    if (!validState(value)) return null;
+    const next = copy(value);
+    if (next.version === 1) { next.version = 2; next.cutsLeft = CUTS_PER_GAME; }
+    next.over = !canContinue(next);
+    return next;
+  }
+  return { SIZE, CUTS_PER_GAME, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
+    canContinue, canCut, splitPiece, cut, fullLines, preview, newGame, place, validState, restore };
 });
