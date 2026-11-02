@@ -4,23 +4,38 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
+  const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let storageAvailable = true;
   const read = key => { try { return localStorage.getItem(key); } catch { storageAvailable = false; return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch { storageAvailable = false; } };
+  const readJSON = key => { try { return JSON.parse(read(key)); } catch { return null; } };
+  const progress = {};
+  const savedProgress = readJSON(PROGRESS_KEY);
+  E.CHALLENGES.forEach(stage => {
+    const record = savedProgress?.[stage.id];
+    if (record && Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 3 &&
+      Number.isInteger(record.moves) && record.moves > 0 && record.moves <= stage.moves &&
+      Number.isSafeInteger(record.score) && record.score >= 0) progress[stage.id] = record;
+  });
+  function unlockedStage() {
+    let index = 0;
+    while (index < E.CHALLENGES.length - 1 && progress[E.CHALLENGES[index].id]) index++;
+    return index;
+  }
   let best = Math.max(0, Number(read(BEST_KEY)) || 0);
   if (!Number.isSafeInteger(best)) best = 0;
   let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
   let keyboardMode = false, drag = null, hovered = null, lock = false, ignoreClickUntil = 0;
   let cutPicking = false, cutEdit = null, pendingCut = null, cutAnimationTimer;
   let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
-  try {
-    const saved = JSON.parse(read(SAVE_KEY));
-    state = E.restore(saved);
-  } catch { /* An invalid or old save starts a fresh game. */ }
-  if (!state) state = E.newGame();
-  best = Math.max(best, state.score);
+  let classicState = E.restore(readJSON(SAVE_KEY));
+  if (!classicState || classicState.challenge) classicState = E.newGame();
+  let challengeState = E.restore(readJSON(CHALLENGE_KEY));
+  if (!challengeState?.challenge || E.CHALLENGES.findIndex(stage => stage.id === challengeState.challenge.id) > unlockedStage()) challengeState = null;
+  best = Math.max(best, classicState.score);
+  state = read(MODE_KEY) === 'challenge' ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
   const cells = [];
   for (let r = 0; r < E.SIZE; r++) {
     const row = document.createElement('div');
@@ -37,9 +52,21 @@
   const announce = message => { $('announcer').textContent = message; };
   const anyDialog = () => !!document.querySelector('dialog[open]');
   function save() {
-    write(SAVE_KEY, JSON.stringify(state)); write(BEST_KEY, String(best));
+    if (state.challenge) {
+      challengeState = state;
+      const result = E.challengeStatus(state);
+      if (result.status === 'won') {
+        const old = progress[result.stage.id];
+        progress[result.stage.id] = { stars: Math.max(old?.stars || 0, result.stars),
+          moves: Math.min(old?.moves ?? Infinity, state.moves), score: Math.max(old?.score || 0, state.score) };
+      }
+      write(CHALLENGE_KEY, JSON.stringify(state)); write(PROGRESS_KEY, JSON.stringify(progress));
+    } else {
+      classicState = state; write(SAVE_KEY, JSON.stringify(state)); write(BEST_KEY, String(best));
+    }
+    write(MODE_KEY, state.challenge ? 'challenge' : 'classic');
     $('save-status').innerHTML = storageAvailable ? '<i></i>자동 저장' : '저장 사용 불가';
-    $('save-status').title = storageAvailable ? '이 브라우저에 현재 게임과 최고 기록을 저장해요.' : '브라우저 저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요.';
+    $('save-status').title = storageAvailable ? '이 브라우저에 클래식과 챌린지를 따로 저장해요.' : '브라우저 저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요.';
   }
   function updateSound() {
     const b = $('sound-button');
@@ -82,7 +109,7 @@
       cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열, ${value ? `${colorNames[value]} 블록` : '빈칸'}`);
       cell.setAttribute('aria-selected', 'false');
     });
-    $('board-welcome').classList.toggle('hidden', state.moves > 0 || selected !== null);
+    $('board-welcome').classList.toggle('hidden', !!state.challenge || state.moves > 0 || selected !== null);
   }
   function renderTray() {
     const activeSlot = document.activeElement?.dataset?.slot;
@@ -111,7 +138,9 @@
     $('tray-count').textContent = `${left}개 남음 · 모두 놓으면 다음 세트`;
   }
   function renderStats() {
-    $('score').textContent = state.score.toLocaleString('ko-KR'); $('best-score').textContent = best.toLocaleString('ko-KR');
+    $('score').textContent = state.score.toLocaleString('ko-KR');
+    $('best-score').textContent = (state.challenge ? progress[state.challenge.id]?.score || 0 : best).toLocaleString('ko-KR');
+    $('best-label').textContent = state.challenge ? '클리어 최고점' : '최고 기록';
     $('lines').innerHTML = `${state.lines}<span>줄</span>`; $('max-combo').innerHTML = `${state.maxCombo}<span>×</span>`;
     $('combo-strip').classList.toggle('active', state.combo > 0);
     $('combo-text').textContent = state.combo ? `콤보 ×${state.combo} · ${3 - state.misses}번 안에 한 줄 더!` : '한 줄을 채우면 콤보 시작!';
@@ -121,6 +150,7 @@
     document.querySelectorAll('.combo-dots i').forEach((el, i) => el.classList.toggle('on', state.combo > 0 && i < 3 - state.misses));
     const cutButton = $('cut-button');
     $('cuts-left').textContent = state.cutsLeft;
+    $('cuts-total').textContent = ` / ${state.challenge ? E.challengeStatus(state).stage.cuts : E.CUTS_PER_GAME}`;
     $('cut-button-label').textContent = cutPicking ? '선택 취소' : '블록 자르기';
     cutButton.disabled = !E.canCut(state) || state.over;
     cutButton.classList.toggle('picking', cutPicking);
@@ -136,13 +166,44 @@
     if (temporary) hintTimer = setTimeout(defaultHint, 2400);
   }
   function defaultHint() {
+    const challenge = E.challengeStatus(state);
+    if (state.over && challenge) return setHint(challenge.status === 'won' ? '챌린지 성공! 다음 스테이지에 도전해 보세요.' : challenge.reason === 'moves' ? '배치 횟수를 모두 사용했어요. 다시 도전해 보세요.' : '더 놓을 수 있는 블록이 없어요. 다시 도전해 보세요.', challenge.status !== 'won');
     if (state.over) return setHint('놓을 공간이 없어요. 새 게임으로 다시 도전하세요.', true);
     if (cutPicking) return setHint('아래에서 자를 블록을 고르세요 · Esc로 취소');
     if (!E.hasMoves(state.board, state.tray)) return setHint('아직 끝이 아니에요! 블록을 잘라 공간에 맞춰보세요.', true);
     if (selected !== null) return setHint('모양의 왼쪽 위가 올 칸을 누르세요 · Esc로 선택 취소');
     setHint('블록을 선택한 뒤 원하는 칸을 눌러도 좋아요');
   }
-  function render() { renderBoard(); renderTray(); renderStats(); defaultHint(); }
+  function renderChallenge() {
+    const result = E.challengeStatus(state), active = !!result;
+    document.body.classList.toggle('challenge-mode', active);
+    $('challenge-panel').hidden = !active;
+    $('classic-mode').setAttribute('aria-pressed', String(!active));
+    $('challenge-mode').setAttribute('aria-pressed', String(active));
+    $('mode-name').textContent = active ? 'THE NEON CHALLENGE' : 'NEON GLASS ARCADE';
+    $('mode-detail').textContent = active ? '고정 퍼즐 · 시간 제한 없음' : '8 × 8 / 시간 제한 없음';
+    $('restart-label').textContent = active ? '다시 도전' : '새 게임';
+    if (!result) return;
+    const { stage, goals, movesLeft } = result;
+    $('stage-number').textContent = `STAGE ${String(E.CHALLENGES.indexOf(stage) + 1).padStart(2, '0')} / ${String(E.CHALLENGES.length).padStart(2, '0')}`;
+    $('stage-title').textContent = stage.title;
+    $('moves-left').textContent = movesLeft; $('moves-total').textContent = `/ ${stage.moves}회`;
+    $('moves-counter').classList.toggle('low', movesLeft <= 2 && result.status !== 'won');
+    $('challenge-tip').textContent = result.status === 'won' ? `★ ${result.stars}개 획득 · 스테이지 버튼에서 다음 도전을 골라보세요.` : `★★★ ${stage.par}회 이내 · ${stage.subtitle}`;
+    renderGoals($('challenge-goals'), goals);
+  }
+  function renderGoals(container, goals) {
+    container.replaceChildren();
+    goals.forEach(goal => {
+      const item = document.createElement('div'); item.className = 'mission-goal';
+      const complete = goal.value >= goal.target; item.classList.toggle('complete', complete);
+      const label = document.createElement('span'); label.textContent = `${complete ? '✓ ' : ''}${goal.label}`;
+      const value = document.createElement('strong'); value.textContent = `${goal.value.toLocaleString('ko-KR')} / ${goal.target.toLocaleString('ko-KR')}`;
+      const bar = document.createElement('progress'); bar.max = goal.target; bar.value = Math.min(goal.value, goal.target); bar.setAttribute('aria-label', goal.label);
+      item.append(label, value, bar); container.append(item);
+    });
+  }
+  function render() { renderBoard(); renderTray(); renderStats(); renderChallenge(); defaultHint(); }
   function selectSlot(slot, keyboard = false) {
     if (lock || state.over || !state.tray[slot] || anyDialog()) return false;
     selected = slot; keyboardMode = keyboard; hovered = null;
@@ -162,7 +223,7 @@
     if (cutPicking) { cutPicking = false; render(); return; }
     if (selected !== null && E.cutOptions(state.tray[selected]).length > 0) { openCut(selected); return; }
     selected = null; cutPicking = true; keyboardMode = false; render();
-    announce('자를 블록을 선택하세요. 한 판에 세 번 자를 수 있습니다.');
+    announce(`자를 블록을 선택하세요. 남은 컷 ${state.cutsLeft}회입니다.`);
   }
   function openCut(slot) {
     const piece = state.tray[slot], shape = E.getShape(piece);
@@ -309,8 +370,10 @@
       announce('여기에는 놓을 수 없습니다. 다른 위치를 선택하세요.'); return false;
     }
     result.oldBoard = state.board;
-    state = result.state; best = Math.max(best, state.score); selected = null; hovered = null;
-    render(); save(); board.removeAttribute('aria-activedescendant');
+    state = result.state;
+    if (!state.challenge) best = Math.max(best, state.score);
+    selected = null; hovered = null;
+    save(); render(); board.removeAttribute('aria-activedescendant');
     result.placed.forEach(([r, c]) => { if (state.board[r][c]) cellAt(r, c).classList.add('just-placed'); });
     const gain = $('score-gain'); clearTimeout(gainTimer); gain.textContent = `+${result.gained.toLocaleString('ko-KR')}`;
     gain.classList.remove('pop'); void gain.offsetWidth; gain.classList.add('pop');
@@ -320,7 +383,8 @@
       setHint(result.allClear ? '완벽해요! 보드를 전부 비워서 +300점' : `${result.cleared.count}줄 클리어! 콤보 ×${state.combo}`, false, true);
       clearTimeout(unlockTimer); unlockTimer = setTimeout(() => { lock = false; }, reduceMotion ? 0 : 420);
     } else playTone('place');
-    announce(`${result.gained}점 획득. 현재 ${state.score}점.${result.cleared.count ? ` ${result.cleared.count}줄 제거, 콤보 ${state.combo}.` : ''}${state.over ? ' 게임 종료.' : ''}`);
+    const challenge = E.challengeStatus(state);
+    announce(`${result.gained}점 획득. 현재 ${state.score}점.${result.cleared.count ? ` ${result.cleared.count}줄 제거, 콤보 ${state.combo}.` : ''}${challenge ? ` 남은 배치 ${challenge.movesLeft}회. ${challenge.status === 'won' ? '챌린지 성공!' : challenge.status === 'failed' ? '챌린지 종료.' : ''}` : state.over ? ' 게임 종료.' : ''}`);
     if (state.over) { clearTimeout(endTimer); endTimer = setTimeout(showGameOver, result.cleared.count ? 850 : 330); }
     return true;
   }
@@ -431,23 +495,103 @@
   });
   function showGameOver() {
     if (!state.over) return;
+    if (state.challenge) { if (!anyDialog()) showChallengeResult(); return; }
     $('final-score').textContent = state.score.toLocaleString('ko-KR'); $('final-lines').textContent = state.lines;
     $('final-combo').textContent = `${state.maxCombo}×`;
     $('record-message').textContent = state.score > initialBest ? '새로운 최고 기록이에요!' : `최고 기록 ${best.toLocaleString('ko-KR')}`;
     if (!anyDialog()) { $('gameover-dialog').showModal(); playTone('over'); }
   }
-  function restart() {
+  function activate(next) {
     clearTimeout(endTimer); clearTimeout(unlockTimer); clearTimeout(hintTimer); clearTimeout(gainTimer);
+    clearTimeout(cutAnimationTimer); pendingCut = null; cutEdit = null;
     cleanDrag(); document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
-    state = E.newGame(); initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false; cutPicking = false; cutEdit = null;
+    state = next; initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false; cutPicking = false;
     $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
-    board.removeAttribute('aria-activedescendant'); render(); save(); announce('새 게임을 시작했습니다. 블록을 선택하세요.');
+    board.removeAttribute('aria-activedescendant'); save(); render(); board.focus({ preventScroll: true });
+    const challenge = E.challengeStatus(state);
+    announce(challenge ? `${challenge.stage.title}. ${challenge.stage.subtitle} 남은 배치 ${challenge.movesLeft}회.` : '클래식 모드입니다. 블록을 선택하세요.');
+    if (state.over) endTimer = setTimeout(showGameOver, 150);
+  }
+  function restart() {
+    activate(state.challenge ? E.newChallenge(state.challenge.id) : E.newGame());
+  }
+  function switchMode(challenge) {
+    if (lock || anyDialog() || challenge === !!state.challenge) return;
+    save();
+    activate(challenge ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState);
+  }
+  function showStages() {
+    if (lock || anyDialog()) return;
+    cancelDrag(); selected = null; cutPicking = false; render();
+    const list = $('stage-list'); list.replaceChildren();
+    $('stages-completed').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length} 클리어`;
+    $('stars-collected').textContent = `★ ${Object.values(progress).reduce((sum, record) => sum + record.stars, 0)} / ${E.CHALLENGES.length * 3}`;
+    E.CHALLENGES.forEach((stage, index) => {
+      const record = progress[stage.id], current = state.challenge?.id === stage.id;
+      const button = document.createElement('button'); button.className = 'stage-card';
+      button.disabled = index > unlockedStage(); button.classList.toggle('current', current);
+      if (current) button.setAttribute('aria-current', 'step');
+      const top = document.createElement('span'); top.className = 'stage-card-top';
+      const number = document.createElement('span'); number.textContent = `STAGE ${String(index + 1).padStart(2, '0')}`;
+      const stars = document.createElement('span'); stars.className = 'stage-stars'; stars.textContent = '★'.repeat(record?.stars || 0) + '☆'.repeat(3 - (record?.stars || 0)); stars.setAttribute('aria-label', `별 ${record?.stars || 0}개`);
+      top.append(number, stars);
+      const title = document.createElement('strong'); title.textContent = stage.title;
+      const goal = document.createElement('span'); goal.className = 'stage-card-goal'; goal.textContent = stage.goals.map(item => `${item.label} ${item.target.toLocaleString('ko-KR')}`).join(' · ');
+      const detail = document.createElement('span'); detail.className = 'stage-card-detail'; detail.textContent = `${stage.moves}회 배치 · 컷 ${stage.cuts}회`;
+      const action = document.createElement('span'); action.className = 'stage-card-action';
+      action.textContent = button.disabled ? '이전 스테이지를 클리어하세요' : current && !state.over ? '이어하기 →' : record ? '다시 도전 →' : '도전하기 →';
+      button.append(top, title, goal, detail, action);
+      button.addEventListener('click', () => {
+        if (index > unlockedStage()) return;
+        save(); activate(current && !state.over ? state : E.newChallenge(stage.id));
+      });
+      list.append(button);
+    });
+    $('stages-dialog').showModal();
+  }
+  function showChallengeResult() {
+    const result = E.challengeStatus(state);
+    if (!result || result.status === 'playing') return;
+    const won = result.status === 'won', index = E.CHALLENGES.indexOf(result.stage), last = index === E.CHALLENGES.length - 1;
+    $('challenge-result-dialog').classList.toggle('success', won);
+    $('challenge-result-eyebrow').textContent = won ? last ? 'ALL STAGES CLEAR' : 'STAGE CLEAR' : 'TRY AGAIN';
+    $('challenge-result-title').textContent = won ? last ? '네온 마스터 달성!' : '스테이지 클리어!' : '한 번 더 도전해 볼까요?';
+    $('result-stars').textContent = won ? '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars) : '↻';
+    $('result-stars').setAttribute('aria-label', won ? `별 ${result.stars}개 획득` : '다시 도전');
+    $('challenge-result-message').textContent = won ? last ? '6개의 도전을 모두 완성했어요. 모든 스테이지에서 별 3개에 도전해 보세요.' : `${result.stage.title} 성공! 다음 스테이지가 열렸어요.` : result.reason === 'moves' ? '배치 횟수를 모두 사용했어요. 같은 보드와 블록으로 다시 도전할 수 있어요.' : '남은 컷으로도 놓을 수 있는 조각이 없어요. 배치 순서를 바꿔보세요.';
+    renderGoals($('result-goals'), result.goals);
+    $('result-moves').textContent = `${state.moves} / ${result.stage.moves}회`;
+    $('result-score').textContent = state.score.toLocaleString('ko-KR');
+    $('star-guide').textContent = won ? `★★★ ${result.stage.par}회 이내 · ★★ ${Math.min(result.stage.moves, result.stage.par + 2)}회 이내 · 컷은 배치 횟수에서 제외` : result.stage.hint;
+    $('challenge-next').textContent = won ? last ? '전체 스테이지 보기' : '다음 스테이지 →' : '다시 도전';
+    $('challenge-retry').hidden = !won;
+    $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');
+    announce(won ? `${result.stage.title} 클리어. 별 ${result.stars}개 획득.` : $('challenge-result-message').textContent);
   }
   $('help-button').addEventListener('click', () => { cancelDrag(); $('rules-dialog').showModal(); });
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
   $('new-game-button').addEventListener('click', () => {
+    if (lock || anyDialog()) return;
     cancelDrag();
-    if (state.over || state.moves === 0) restart(); else $('restart-dialog').showModal();
+    const cutLimit = state.challenge ? E.challengeStatus(state).stage.cuts : E.CUTS_PER_GAME;
+    if (state.over || (state.moves === 0 && state.cutsLeft === cutLimit)) restart();
+    else {
+      $('restart-title').textContent = state.challenge ? '같은 퍼즐에 다시 도전할까요?' : '새롭게 시작할까요?';
+      $('restart-description').textContent = state.challenge ? '현재 도전은 초기화되고, 획득한 별과 클리어 기록은 그대로 남아요.' : '현재 플레이는 초기화되고, 최고 기록은 그대로 남아요.';
+      $('confirm-restart').textContent = state.challenge ? '다시 도전' : '새 게임 시작';
+      $('restart-dialog').showModal();
+    }
+  });
+  $('classic-mode').addEventListener('click', () => switchMode(false));
+  $('challenge-mode').addEventListener('click', () => switchMode(true));
+  $('stage-select-button').addEventListener('click', showStages);
+  $('challenge-retry').addEventListener('click', restart);
+  $('challenge-stages').addEventListener('click', () => { $('challenge-result-dialog').close(); showStages(); });
+  $('challenge-next').addEventListener('click', () => {
+    const result = E.challengeStatus(state), index = E.CHALLENGES.indexOf(result.stage);
+    if (result.status !== 'won') restart();
+    else if (index < E.CHALLENGES.length - 1) activate(E.newChallenge(E.CHALLENGES[index + 1].id));
+    else { $('challenge-result-dialog').close(); showStages(); }
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
   $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);
@@ -460,6 +604,8 @@
     const rect = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
   }));
-  render(); updateSound(); save();
+  // A help dialog can cover the delayed result; show it once help is dismissed.
+  $('rules-dialog').addEventListener('close', () => { if (state.over && !anyDialog()) showGameOver(); });
+  save(); render(); updateSound();
   if (state.over) endTimer = setTimeout(showGameOver, 150);
 })();

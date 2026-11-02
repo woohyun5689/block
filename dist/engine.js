@@ -32,6 +32,66 @@
   }));
   const shapeMap = new Map(SHAPES.map(shape => [shape.id, shape]));
   const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+  const CHALLENGES = [
+    { id: 'first-light', title: '첫 번째 불빛', subtitle: '빈틈을 찾아 두 줄을 밝혀보세요.',
+      hint: '가로 블록의 길이와 빈칸의 길이를 맞춰보세요.', moves: 5, par: 2, cuts: 1,
+      goals: [{ metric: 'lines', target: 2, label: '줄 지우기' }],
+      rows: ['00000000', '00000000', '00000000', '00000000', '00000000', '11111000', '00000000', '11111100'],
+      deck: ['h3', 'h2', 'corner1', 'h2', 'h3', 'dot'] },
+    { id: 'double-line', title: '더블 라인', subtitle: '한 번의 배치로 두 줄을 지워보세요.',
+      hint: '두 줄에 걸친 빈 공간에는 어떤 블록이 맞을까요?', moves: 5, par: 1, cuts: 1,
+      goals: [{ metric: 'maxBurst', target: 2, label: '한 번에 지운 줄' }],
+      rows: ['00000000', '00000000', '00000000', '00000000', '00000000', '11111100', '11111100', '00000000'],
+      deck: ['square', 'v3', 'h4', 'h2', 'h2', 'dot'] },
+    { id: 'cut-and-fit', title: '한 번의 컷', subtitle: '하나의 블록, 두 곳의 빈틈.',
+      hint: '5칸 막대를 2칸과 3칸으로 잘라보세요. 컷은 배치 횟수를 쓰지 않아요.', moves: 5, par: 2, cuts: 1,
+      goals: [{ metric: 'lines', target: 2, label: '줄 지우기' }],
+      rows: ['00000000', '00000000', '11111100', '00000000', '00000000', '11111000', '00000000', '00000000'],
+      deck: ['h5', 'square', 'v3', 'h2', 'h3', 'dot'] },
+    { id: 'combo-relay', title: '콤보 릴레이', subtitle: '네 번의 클리어를 하나의 흐름으로.',
+      hint: '세 블록을 모두 놓으면 다음 세트가 나와요. 콤보를 이어가세요.', moves: 8, par: 4, cuts: 1,
+      goals: [{ metric: 'maxCombo', target: 4, label: '최고 콤보' }],
+      rows: ['00000000', '11111100', '00000000', '11111000', '00000000', '11111100', '00000000', '11111000'],
+      deck: ['h2', 'h3', 'h2', 'h3', 'square', 'v3', 'dot', 'h2', 'h3'] },
+    { id: 'all-clear', title: '완벽한 정리', subtitle: '모든 불빛을 비우고 보너스를 받으세요.',
+      hint: '네모 블록들을 알맞게 놓으면 두 줄씩 지울 수 있어요.', moves: 6, par: 2, cuts: 1,
+      goals: [{ metric: 'allClears', target: 1, label: '전체 비우기' }, { metric: 'score', target: 1500, label: '점수' }],
+      rows: ['00000000', '00000000', '00000000', '00000000', '11111100', '11111100', '00011111', '00011111'],
+      deck: ['square', 'wide', 'h3', 'h2', 'h3', 'dot'] },
+    { id: 'neon-master', title: '네온 마스터', subtitle: '컷, 더블 라인, 콤보를 모두 연결하세요.',
+      hint: '긴 막대를 먼저 나누고, 네모 블록으로 두 줄을 함께 지워보세요.', moves: 8, par: 4, cuts: 1,
+      goals: [{ metric: 'lines', target: 5, label: '줄 지우기' }, { metric: 'maxCombo', target: 4, label: '최고 콤보' }, { metric: 'score', target: 2200, label: '점수' }],
+      rows: ['00000000', '11111100', '00000000', '11111000', '00000000', '00111111', '00111111', '11111000'],
+      deck: ['h5', 'square', 'h3', 'h2', 'h3', 'dot', 'square', 'v2', 'h3'] }
+  ];
+  const challengeMap = new Map(CHALLENGES.map(stage => [stage.id, stage]));
+  function challengeDeal(stage, index) {
+    return Array.from({ length: 3 }, (_, i) => ({
+      shape: stage.deck[(index * 3 + i) % stage.deck.length], color: 1 + (index * 3 + i) % 6
+    }));
+  }
+  function newChallenge(id) {
+    const stage = challengeMap.get(id);
+    if (!stage) return null;
+    return { ...newGame(() => 0), version: 3,
+      board: stage.rows.map((row, r) => [...row].map((v, c) => v === '1' ? 1 + (r + c) % 6 : 0)),
+      tray: challengeDeal(stage, 0), cutsLeft: stage.cuts,
+      challenge: { id, dealIndex: 1, maxBurst: 0, allClears: 0 } };
+  }
+  function challengeStatus(state) {
+    const stage = challengeMap.get(state.challenge?.id);
+    if (!stage) return null;
+    const goals = stage.goals.map(goal => ({ ...goal,
+      value: ['maxBurst', 'allClears'].includes(goal.metric) ? state.challenge[goal.metric] : state[goal.metric] }));
+    const won = goals.every(goal => goal.value >= goal.target);
+    const movesLeft = Math.max(0, stage.moves - state.moves);
+    const reason = won ? null : movesLeft === 0 ? 'moves' : !canContinue(state) ? 'blocked' : null;
+    return { stage, goals, movesLeft, status: won ? 'won' : reason ? 'failed' : 'playing', reason,
+      stars: won ? state.moves <= stage.par ? 3 : state.moves <= stage.par + 2 ? 2 : 1 : 0 };
+  }
+  function updateOver(state) {
+    state.over = state.challenge ? challengeStatus(state).status !== 'playing' : !canContinue(state);
+  }
   function getShape(piece) {
     if (!piece) return undefined;
     if (piece.shape !== 'custom') return shapeMap.get(piece.shape);
@@ -135,7 +195,7 @@
     const next = copy(state);
     next.tray = next.tray.flatMap((piece, i) => i === slot ? pieces : piece ? [piece] : []);
     next.cutsLeft--;
-    next.over = !canContinue(next);
+    updateOver(next);
     return { state: next, pieces };
   }
   function fullLines(board) {
@@ -181,30 +241,43 @@
     const gained = shape.cells.length * 10 + 100 * cleared.count ** 2 * next.combo + (allClear ? 300 : 0);
     next.score += gained;
     next.lines += cleared.count;
+    if (next.challenge) {
+      next.challenge.maxBurst = Math.max(next.challenge.maxBurst, cleared.count);
+      if (allClear) next.challenge.allClears++;
+    }
     next.tray[slot] = null;
     const newTray = next.tray.every(p => p === null);
-    if (newTray) next.tray = deal(random);
-    next.over = !canContinue(next);
+    if (newTray) next.tray = next.challenge
+      ? challengeDeal(challengeMap.get(next.challenge.id), next.challenge.dealIndex++) : deal(random);
+    updateOver(next);
     return { state: next, gained, cleared, placed, color: piece.color, allClear, newTray };
   }
   function validState(value) {
-    if (!value || ![1, 2].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
+    if (!value || ![1, 2, 3].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
     if (!value.board.every(row => Array.isArray(row) && row.length === SIZE && row.every(v => Number.isInteger(v) && v >= 0 && v <= 6))) return false;
     if (!Array.isArray(value.tray) || value.tray.length < 1 || value.tray.length > 15 || value.tray.every(p => p === null)) return false;
     if (value.version === 1 && value.tray.length !== 3) return false;
     if (!value.tray.every(p => p === null || (getShape(p) && Number.isInteger(p.color) && p.color >= 1 && p.color <= 6))) return false;
     if (value.tray.reduce((sum, piece) => sum + (getShape(piece)?.cells.length || 0), 0) > 27) return false;
-    if (value.version === 2 && (!Number.isInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > CUTS_PER_GAME)) return false;
+    if (value.version >= 2 && (!Number.isInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > CUTS_PER_GAME)) return false;
     if (!['score', 'lines', 'moves', 'combo', 'misses', 'maxCombo'].every(k => Number.isSafeInteger(value[k]) && value[k] >= 0)) return false;
+    if (value.version === 3) {
+      const challenge = value.challenge, stage = challengeMap.get(challenge?.id);
+      if (!stage || value.moves > stage.moves || value.cutsLeft > stage.cuts ||
+        !['dealIndex', 'maxBurst', 'allClears'].every(k => Number.isSafeInteger(challenge[k]) && challenge[k] >= 0) ||
+        challenge.dealIndex < 1 || challenge.dealIndex > Math.floor(value.moves / 3) + 1 ||
+        challenge.maxBurst > Math.min(16, value.lines) || challenge.allClears > value.moves) return false;
+    } else if (value.challenge !== undefined) return false;
     return typeof value.over === 'boolean' && value.misses <= 3 && value.combo <= value.maxCombo && fullLines(value.board).count === 0;
   }
   function restore(value) {
     if (!validState(value)) return null;
     const next = copy(value);
     if (next.version === 1) { next.version = 2; next.cutsLeft = CUTS_PER_GAME; }
-    next.over = !canContinue(next);
+    updateOver(next);
     return next;
   }
   return { SIZE, CUTS_PER_GAME, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
-    canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore };
+    canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
+    CHALLENGES, newChallenge, challengeStatus };
 });
