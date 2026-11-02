@@ -48,14 +48,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 .site-header, .layout, footer { width: calc(100% - 36px); max-width: var(--game-width); margin-left: auto; margin-right: auto; }
-.site-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0 17px; }
-.brand { color: inherit; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; }
-.brand-title { font-size: clamp(24px, 3.5vw, 36px); font-weight: 950; letter-spacing: -1.8px; line-height: 1.15; }
-.brand-title > span:first-child { color: #8cf2ff; text-shadow: 0 2px #318bc0, 0 0 16px #18d2ff65; }
-.brand-title > span:last-child { color: #f2a4ff; text-shadow: 0 2px #8d3bbb, 0 0 16px #ed43f75c; }
-.brand-subtitle { display: flex; align-items: center; gap: 12px; color: #86d8ff; font-size: 10px; font-weight: 700; letter-spacing: 4px; margin-top: 7px; }
-.brand-subtitle::before, .brand-subtitle::after { content: ""; width: 26px; height: 1px; background: #35c9ff; box-shadow: 0 0 7px #35c9ff; }
-.site-header nav { display: flex; align-items: center; gap: 9px; }
+.site-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0 12px; }
+.brand { display: block; flex: 1 1 0; min-width: 0; max-width: 330px; color: inherit; text-decoration: none; border-radius: 10px; }
+.brand-logo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; }
+.site-header nav { display: flex; flex-shrink: 0; align-items: center; gap: 9px; }
 .icon-button, .help-button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #4850a1; border-radius: 11px; background: linear-gradient(145deg, #202957, #0d1432); box-shadow: inset 0 1px #9aaaff3b, 0 4px 10px #0003; color: #c7daff; transition: border-color .15s, box-shadow .15s; }
 .help-button span { display: none; }
 .icon-button:hover, .help-button:hover { border-color: #769bff; box-shadow: 0 0 14px #5586ff30; }
@@ -290,8 +286,8 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 @keyframes laser-horizontal { 0% { left: 6%; } 100% { left: 94%; } }
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @media (min-width: 701px) and (max-height: 800px) {
-  .site-header { padding-top: 17px; padding-bottom: 12px; }
-  .brand-title { font-size: 29px; }.brand-subtitle { font-size: 8px; margin-top: 5px; }
+  .site-header { padding-top: 10px; padding-bottom: 10px; }
+  .brand { max-width: 280px; }
   .mode-row { margin-bottom: 9px; }.scoreboard { margin-bottom: 11px; gap: 8px; }
   .score-stat, .best-score { padding: 7px 11px; }.score-line strong, .best-score strong { font-size: 24px; }
   .combo-badge { padding: 6px 9px; }.combo-badge strong { font-size: 20px; }
@@ -301,9 +297,8 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 @media (max-width: 700px) {
   :root { --game-width: 500px; }
   .site-header, .layout, footer { width: calc(100% - 28px); }
-  .site-header { padding-top: max(19px, env(safe-area-inset-top)); padding-bottom: 16px; }
-  .brand-title { font-size: clamp(26px, 7.2vw, 34px); }
-  .brand-subtitle { font-size: 9px; letter-spacing: 3px; }
+  .site-header { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 12px; }
+  .brand { max-width: 330px; }
   .site-header nav { gap: 7px; }.icon-button, .help-button { width: 37px; height: 37px; }
   .scoreboard { gap: 8px; }.score-stat, .best-score { padding: 8px 12px; }
   .score-line strong, .best-score strong { font-size: 26px; }.combo-badge { padding: 7px 10px; }
@@ -317,7 +312,7 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 }
 @media (max-width: 370px) {
   .site-header, .layout, footer { width: calc(100% - 20px); }
-  .brand-title { font-size: 24px; }.brand-subtitle { font-size: 8px; }.site-header nav { gap: 6px; }
+  .site-header { gap: 10px; }.site-header nav { gap: 6px; }
   .icon-button, .help-button { width: 33px; height: 35px; }
   .score-stat, .best-score { padding: 8px 10px; }.score-line strong, .best-score strong { font-size: 23px; }
   .combo-badge { padding: 6px 8px; gap: 3px; }.combo-badge svg { width: 13px; }.combo-badge > span { font-size: 8px; }

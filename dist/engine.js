@@ -1,8 +1,9 @@
 (function (root, factory) {
-  const engine = factory();
+  const catalog = typeof module === 'object' && module.exports ? require('./challenges.js') : root.BlockChallenges;
+  const engine = factory(catalog);
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else root.BlockEngine = engine;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (catalog) {
   'use strict';
   const SIZE = 8;
   const CUTS_PER_GAME = 3;
@@ -32,7 +33,7 @@
   }));
   const shapeMap = new Map(SHAPES.map(shape => [shape.id, shape]));
   const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-  const CHALLENGES = [
+  const INTRO_CHALLENGES = [
     { id: 'first-light', title: '첫 번째 불빛', subtitle: '빈틈을 찾아 두 줄을 밝혀보세요.',
       hint: '가로 블록의 길이와 빈칸의 길이를 맞춰보세요.', moves: 5, par: 2, cuts: 1,
       goals: [{ metric: 'lines', target: 2, label: '줄 지우기' }],
@@ -64,7 +65,18 @@
       rows: ['00000000', '11111100', '00000000', '11111000', '00000000', '00111111', '00111111', '11111000'],
       deck: ['h5', 'square', 'h3', 'h2', 'h3', 'dot', 'square', 'v2', 'h3'] }
   ];
+  const CHAPTER_SIZE = 20;
+  const CHAPTERS = catalog.chapters;
+  const CHALLENGES = [...INTRO_CHALLENGES, ...catalog.stages].map((stage, index) => ({
+    ...stage, number: index + 1, chapter: Math.floor(index / CHAPTER_SIZE) + 1
+  }));
   const challengeMap = new Map(CHALLENGES.map(stage => [stage.id, stage]));
+  function unlockedChallenge(progress = {}) {
+    let index = 0;
+    while (index < CHALLENGES.length - 1 && Number.isInteger(progress[CHALLENGES[index].id]?.stars) &&
+      progress[CHALLENGES[index].id].stars >= 1 && progress[CHALLENGES[index].id].stars <= 3) index++;
+    return index;
+  }
   function challengeDeal(stage, index) {
     return Array.from({ length: 3 }, (_, i) => ({
       shape: stage.deck[(index * 3 + i) % stage.deck.length], color: 1 + (index * 3 + i) % 6
@@ -279,5 +291,5 @@
   }
   return { SIZE, CUTS_PER_GAME, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
     canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
-    CHALLENGES, newChallenge, challengeStatus };
+    CHALLENGES, CHAPTERS, CHAPTER_SIZE, unlockedChallenge, newChallenge, challengeStatus };
 });
