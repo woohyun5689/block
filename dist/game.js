@@ -146,13 +146,14 @@
     $('combo-badge').setAttribute('aria-label', `현재 콤보 ${state.combo}`);
     const cutButton = $('cut-button');
     $('cuts-left').textContent = state.cutsLeft;
-    $('cuts-total').textContent = ` / ${state.challenge ? E.challengeStatus(state).stage.cuts : E.CUTS_PER_GAME}`;
+    $('cuts-total').textContent = state.challenge ? ` / ${E.challengeStatus(state).stage.cuts}` : '회';
     $('cut-button-label').textContent = cutPicking ? '선택 취소' : '블록 자르기';
     cutButton.disabled = !E.canCut(state) || state.over;
     cutButton.classList.toggle('picking', cutPicking);
     cutButton.classList.toggle('rescue', !state.over && !E.hasMoves(state.board, state.tray));
     cutButton.setAttribute('aria-pressed', String(cutPicking));
     cutButton.setAttribute('aria-label', `${cutPicking ? '자를 블록 선택 취소' : '블록 자르기'}, ${state.cutsLeft}회 남음`);
+    cutButton.title = state.challenge ? '블록 자르기 (C)' : `블록 자르기 (C) · ${E.CUT_REWARD_SCORE.toLocaleString('ko-KR')}점마다 +1회`;
   }
   function setHint(message, warning = false, temporary = false) {
     clearTimeout(hintTimer);
@@ -375,8 +376,10 @@
       setHint(result.allClear ? '완벽해요! 보드를 전부 비워서 +300점' : `${result.cleared.count}줄 클리어! 콤보 ×${state.combo}`, false, true);
       clearTimeout(unlockTimer); unlockTimer = setTimeout(() => { lock = false; }, reduceMotion ? 0 : 420);
     } else playTone('place');
+    const cutRewardMessage = result.cutsEarned ? `${(Math.floor(state.score / E.CUT_REWARD_SCORE) * E.CUT_REWARD_SCORE).toLocaleString('ko-KR')}점 달성! 자르기 +${result.cutsEarned}회` : '';
+    if (cutRewardMessage) setHint(cutRewardMessage, false, true);
     const challenge = E.challengeStatus(state);
-    announce(`${result.gained}점 획득. 현재 ${state.score}점.${result.cleared.count ? ` ${result.cleared.count}줄 제거, 콤보 ${state.combo}.` : ''}${challenge ? ` 남은 배치 ${challenge.movesLeft}회. ${challenge.status === 'won' ? '챌린지 성공!' : challenge.status === 'failed' ? '챌린지 종료.' : ''}` : state.over ? ' 게임 종료.' : ''}`);
+    announce(`${result.gained}점 획득. 현재 ${state.score}점.${result.cleared.count ? ` ${result.cleared.count}줄 제거, 콤보 ${state.combo}.` : ''}${cutRewardMessage ? ` ${cutRewardMessage}.` : ''}${challenge ? ` 남은 배치 ${challenge.movesLeft}회. ${challenge.status === 'won' ? '챌린지 성공!' : challenge.status === 'failed' ? '챌린지 종료.' : ''}` : state.over ? ' 게임 종료.' : ''}`);
     if (state.over) { clearTimeout(endTimer); endTimer = setTimeout(showGameOver, result.cleared.count ? 850 : 330); }
     return true;
   }
@@ -606,7 +609,7 @@
   function renderModeSelection() {
     const stars = Object.values(progress).reduce((sum, record) => sum + record.stars, 0);
     $('classic-choice-record').textContent = `${best.toLocaleString('ko-KR')}점`;
-    $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? `진행 중 · ${classicState.score.toLocaleString('ko-KR')}점` : `레이저 컷 ${E.CUTS_PER_GAME}회`;
+    $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? `진행 중 · ${classicState.score.toLocaleString('ko-KR')}점` : `기본 컷 ${E.CUTS_PER_GAME}회`;
     $('classic-choice-action').textContent = classicState.over ? '결과 보기' : classicState.moves > 0 ? '계속하기' : '시작';
     $('choice-stage-total').textContent = `${E.CHALLENGES.length}개 스테이지`;
     $('challenge-choice-record').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length}`;

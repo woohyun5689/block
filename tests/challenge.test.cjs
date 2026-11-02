@@ -82,7 +82,7 @@ test('every objective must be met, and the two-star threshold is respected', () 
   assert.equal(E.challengeStatus(state).status, 'won'); assert.equal(E.challengeStatus(state).stars, 2);
 });
 
-test('invalid challenge saves are rejected; classic saves keep their format', () => {
+test('invalid challenge saves are rejected; classic saves stay separate', () => {
   const state = E.newChallenge('neon-master');
   for (const bad of [
     { ...state, version: 2 }, { ...state, challenge: null },
@@ -93,7 +93,7 @@ test('invalid challenge saves are rejected; classic saves keep their format', ()
     { ...state, moves: 9 }, { ...state, cutsLeft: 3 }
   ]) assert.equal(E.restore(bad), null);
   assert.equal(E.newChallenge('missing'), null);
-  const classic = E.newGame(); assert.equal(classic.version, 2);
+  const classic = E.newGame(); assert.equal(classic.version, 4);
   assert.equal(E.challengeStatus(classic), null); assert.deepEqual(E.restore(classic), classic);
 });
 

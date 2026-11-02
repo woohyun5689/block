@@ -93,11 +93,18 @@ test('random complete games preserve board, score and terminal-state invariants'
     let s = E.newGame(random), moves = 0; s.cutsLeft = 0;
     while (!s.over && moves < 1000) {
       const options = s.tray.flatMap((piece, slot) => E.placements(s.board, piece).map(([r, c]) => [slot, r, c]));
+      if (!options.length) {
+        const cuts = s.tray.flatMap((piece, slot) => E.cutOptions(piece).map(seam => E.cut(s, slot, seam.axis, seam.at))).filter(Boolean);
+        assert.ok(cuts.length > 0, 'earned cuts allow play to continue');
+        s = cuts.find(result => !result.state.over)?.state || cuts[0].state;
+        assert.ok(E.validState(s));
+        continue;
+      }
       assert.ok(options.length > 0);
       const [slot, row, col] = options[Math.floor(random() * options.length)];
       const result = E.place(s, slot, row, col, random);
       assert.ok(result); assert.ok(result.state.score > s.score); assert.ok(E.validState(result.state));
-      assert.equal(result.state.over, !E.hasMoves(result.state.board, result.state.tray));
+      assert.equal(result.state.over, !E.canContinue(result.state));
       s = result.state; moves++; totalMoves++;
     }
     assert.ok(s.over, 'random game reaches a real terminal state');
@@ -172,7 +179,7 @@ test('custom shapes and charges survive saving; legacy saves migrate without cle
   const cut = E.cut(fixture(), 1, 'vertical', 1).state;
   assert.deepEqual(E.restore(JSON.parse(JSON.stringify(cut))), cut);
   const old = fixture(); old.version = 1; delete old.cutsLeft; old.board[7][7] = 3; old.score = 990;
-  const restored = E.restore(old); assert.equal(restored.version, 2); assert.equal(restored.cutsLeft, 3);
+  const restored = E.restore(old); assert.equal(restored.version, 4); assert.equal(restored.cutsLeft, 3);
   assert.deepEqual(restored.board, old.board); assert.equal(restored.score, 990);
   for (const bad of [
     { ...cut, cutsLeft: -1 }, { ...cut, cutsLeft: 4 },

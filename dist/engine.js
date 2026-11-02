@@ -7,6 +7,7 @@
   'use strict';
   const SIZE = 8;
   const CUTS_PER_GAME = 3;
+  const CUT_REWARD_SCORE = 10000;
   const patterns = [
     ['dot', ['1']], ['h2', ['11']], ['v2', ['1', '1']],
     ['h3', ['111']], ['v3', ['1', '1', '1']],
@@ -229,7 +230,7 @@
     return fullLines(next);
   }
   function newGame(random = Math.random) {
-    return { version: 2, board: emptyBoard(), tray: deal(random), score: 0, lines: 0,
+    return { version: 4, board: emptyBoard(), tray: deal(random), score: 0, lines: 0,
       moves: 0, combo: 0, misses: 0, maxCombo: 0, cutsLeft: CUTS_PER_GAME, over: false };
   }
   function place(state, slot, row, col, random = Math.random) {
@@ -252,6 +253,8 @@
     const allClear = cleared.count > 0 && next.board.every(r => r.every(v => v === 0));
     const gained = shape.cells.length * 10 + 100 * cleared.count ** 2 * next.combo + (allClear ? 300 : 0);
     next.score += gained;
+    const cutsEarned = next.challenge ? 0 : Math.floor(next.score / CUT_REWARD_SCORE) - Math.floor(state.score / CUT_REWARD_SCORE);
+    next.cutsLeft += cutsEarned;
     next.lines += cleared.count;
     if (next.challenge) {
       next.challenge.maxBurst = Math.max(next.challenge.maxBurst, cleared.count);
@@ -262,17 +265,18 @@
     if (newTray) next.tray = next.challenge
       ? challengeDeal(challengeMap.get(next.challenge.id), next.challenge.dealIndex++) : deal(random);
     updateOver(next);
-    return { state: next, gained, cleared, placed, color: piece.color, allClear, newTray };
+    return { state: next, gained, cutsEarned, cleared, placed, color: piece.color, allClear, newTray };
   }
   function validState(value) {
-    if (!value || ![1, 2, 3].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
+    if (!value || ![1, 2, 3, 4].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
     if (!value.board.every(row => Array.isArray(row) && row.length === SIZE && row.every(v => Number.isInteger(v) && v >= 0 && v <= 6))) return false;
-    if (!Array.isArray(value.tray) || value.tray.length < 1 || value.tray.length > 15 || value.tray.every(p => p === null)) return false;
+    if (!Array.isArray(value.tray) || value.tray.length < 1 || value.tray.length > (value.version === 4 ? 27 : 15) || value.tray.every(p => p === null)) return false;
     if (value.version === 1 && value.tray.length !== 3) return false;
     if (!value.tray.every(p => p === null || (getShape(p) && Number.isInteger(p.color) && p.color >= 1 && p.color <= 6))) return false;
     if (value.tray.reduce((sum, piece) => sum + (getShape(piece)?.cells.length || 0), 0) > 27) return false;
-    if (value.version >= 2 && (!Number.isInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > CUTS_PER_GAME)) return false;
     if (!['score', 'lines', 'moves', 'combo', 'misses', 'maxCombo'].every(k => Number.isSafeInteger(value[k]) && value[k] >= 0)) return false;
+    const cutBudget = CUTS_PER_GAME + (value.version === 4 ? Math.floor(value.score / CUT_REWARD_SCORE) : 0);
+    if (value.version >= 2 && (!Number.isSafeInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > cutBudget)) return false;
     if (value.version === 3) {
       const challenge = value.challenge, stage = challengeMap.get(challenge?.id);
       if (!stage || value.moves > stage.moves || value.cutsLeft > stage.cuts ||
@@ -285,11 +289,14 @@
   function restore(value) {
     if (!validState(value)) return null;
     const next = copy(value);
-    if (next.version === 1) { next.version = 2; next.cutsLeft = CUTS_PER_GAME; }
+    if (next.version === 1 || next.version === 2) {
+      next.cutsLeft = (next.version === 1 ? CUTS_PER_GAME : next.cutsLeft) + Math.floor(next.score / CUT_REWARD_SCORE);
+      next.version = 4;
+    }
     updateOver(next);
     return next;
   }
-  return { SIZE, CUTS_PER_GAME, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
+  return { SIZE, CUTS_PER_GAME, CUT_REWARD_SCORE, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
     canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
     CHALLENGES, CHAPTERS, CHAPTER_SIZE, unlockedChallenge, newChallenge, challengeStatus };
 });
