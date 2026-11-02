@@ -3,6 +3,7 @@
   const E = window.BlockEngine;
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
+  const titleScreen = $('title-screen'), gameScreen = $('game-screen');
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
   const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
@@ -463,7 +464,7 @@
     if (target) commit(target.row, target.col);
   });
   document.addEventListener('keydown', event => {
-    if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!titleScreen.hidden || anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') {
       cleanDrag(); selected = null; hovered = null; keyboardMode = false; cutPicking = false; render(); board.removeAttribute('aria-activedescendant'); return;
     }
@@ -493,7 +494,7 @@
     }
   });
   function showGameOver() {
-    if (!state.over) return;
+    if (!titleScreen.hidden || !state.over) return;
     if (state.challenge) { if (!anyDialog()) showChallengeResult(); return; }
     $('final-score').textContent = state.score.toLocaleString('ko-KR'); $('final-lines').textContent = state.lines;
     $('final-combo').textContent = `${state.maxCombo}×`;
@@ -600,7 +601,28 @@
     $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');
     announce(won ? `${result.stage.title} 클리어. 별 ${result.stars}개 획득.` : $('challenge-result-message').textContent);
   }
-  $('help-button').addEventListener('click', () => { cancelDrag(); $('rules-dialog').showModal(); });
+  function enterGame() {
+    if (titleScreen.hidden || anyDialog()) return;
+    titleScreen.hidden = true; titleScreen.inert = true;
+    gameScreen.hidden = false; gameScreen.inert = false;
+    window.scrollTo(0, 0);
+    activate(state);
+  }
+  function returnToTitle() {
+    if (anyDialog()) return;
+    clearTimeout(endTimer); cancelDrag(); save();
+    selected = null; hovered = null; keyboardMode = false; cutPicking = false;
+    gameScreen.hidden = true; gameScreen.inert = true;
+    titleScreen.hidden = false; titleScreen.inert = false;
+    window.scrollTo(0, 0);
+    $('start-game-button').focus({ preventScroll: true });
+    announce('네온핏 타이틀 화면입니다. 게임 시작을 누르면 이어서 플레이할 수 있어요.');
+  }
+  const showHelp = () => { cancelDrag(); $('rules-dialog').showModal(); };
+  $('start-game-button').addEventListener('click', enterGame);
+  $('title-home-button').addEventListener('click', returnToTitle);
+  $('title-help-button').addEventListener('click', showHelp);
+  $('help-button').addEventListener('click', showHelp);
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
   $('new-game-button').addEventListener('click', () => {
     if (lock || anyDialog()) return;
@@ -645,5 +667,4 @@
   $('rules-dialog').addEventListener('close', () => { if (state.over && !anyDialog()) showGameOver(); });
   $('challenge-total').textContent = `${E.CHALLENGES.length} STAGES`;
   save(); render(); updateSound();
-  if (state.over) endTimer = setTimeout(showGameOver, 150);
 })();

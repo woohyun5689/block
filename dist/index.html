@@ -25,8 +25,24 @@
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></symbol>
     <symbol id="i-cut" viewBox="0 0 24 24"><path d="M12 2v6m0 8v6M2 12h6m8 0h6m-10-5 2 3 3 2-3 2-2 3-2-3-3-2 3-2Z"/></symbol>
   </defs></svg>
+  <main class="title-screen" id="title-screen" aria-labelledby="title-heading">
+    <div class="title-atmosphere" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="title-content">
+      <p class="title-kicker"><span></span> CUT · FIT · CLEAR <span></span></p>
+      <h1 id="title-heading" class="title-art"><img class="title-logo" src="assets/neonfit-logo.png" alt="네온핏 — NEON FIT" width="1774" height="887" fetchpriority="high" decoding="async"></h1>
+      <p class="title-tagline">한 번의 컷, 새로운 한 수.</p>
+      <div class="title-actions">
+        <button class="title-start" id="start-game-button">게임 시작 <svg><use href="#i-arrow"/></svg></button>
+        <button class="title-help" id="title-help-button"><svg><use href="#i-help"/></svg>플레이 방법</button>
+      </div>
+      <p class="title-caption">빛을 자르고, 빈틈을 채우세요.</p>
+    </div>
+    <p class="title-signature" aria-hidden="true">NEON GLASS ARCADE</p>
+  </main>
+
+  <div id="game-screen" hidden inert>
   <header class="site-header">
-    <a class="brand" href="./" aria-label="네온핏 홈"><img class="brand-logo" src="assets/neonfit-logo.png" alt="네온핏 — NEON FIT" width="1774" height="887" fetchpriority="high" decoding="async"></a>
+    <button class="brand" id="title-home-button" aria-label="타이틀 화면으로 돌아가기" title="타이틀 화면으로 돌아가기"><svg><use href="#i-arrow"/></svg><span>NEON FIT</span></button>
     <nav aria-label="게임 설정">
       <button class="icon-button" id="sound-button" aria-label="효과음 켜기" aria-pressed="false" title="효과음 켜기"><svg><use href="#i-muted"/></svg></button>
       <button class="help-button" id="help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg><span>플레이 방법</span></button>
@@ -68,6 +84,7 @@
     </aside>
   </main>
   <footer><span>NEON FIT</span><span>한 번의 컷, 새로운 한 수.</span></footer>
+  </div>
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
 
