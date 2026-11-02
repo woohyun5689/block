@@ -81,7 +81,30 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .moves-counter strong { color: #eddbff; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }.moves-counter.low strong { color: #ffb7a6; text-shadow: 0 0 14px #ff6a7240; }
 .challenge-tip { margin: 12px 0 0; font-size: 9px; line-height: 1.7; color: #b6a5d0; word-break: keep-all; }
 #stages-dialog { max-width: 550px; }.challenge-collection { display: flex; justify-content: space-between; align-items: center; margin: 0 0 16px; padding: 12px 14px; border: 1px solid #495681; border-radius: 10px; background: #101932; color: #b7c8e8; font-size: 11px; }.challenge-collection strong { color: #edda95; font-size: 14px; }
-#stage-list { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+#stages-dialog[open] { display: flex; flex-direction: column; overflow: hidden; max-width: 580px; height: min(860px, calc(100svh - 36px)); }
+#stages-dialog > :not(#stage-list) { flex-shrink: 0; }
+#stages-dialog .dialog-top { margin-bottom: 5px; }
+#stages-dialog h2 { font-size: 23px; margin-bottom: 5px; }
+#stages-dialog .dialog-lead { margin-bottom: 12px; font-size: 11px; }
+#stages-dialog .challenge-collection { margin-bottom: 11px; padding: 10px 13px; }
+.chapter-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 8px; }
+.chapter-nav button, .chapter-nav select { min-height: 36px; border: 1px solid #5d568b; border-radius: 8px; background: #25213f; color: #e3d5f7; font: inherit; font-size: 11px; }
+.chapter-nav select { width: 100%; padding: 7px 9px; cursor: pointer; }
+.chapter-nav button { font-size: 17px; }.chapter-nav button:disabled { opacity: .3; }.chapter-nav button:hover:not(:disabled) { border-color: #d0a1f4; }
+.chapter-nav select:focus-visible { outline: 2px solid #ecfaff; outline-offset: 3px; }
+.chapter-heading { display: flex; align-items: center; gap: 8px; margin-top: 13px; }
+.chapter-heading h3 { margin: 0; font-size: 16px; letter-spacing: -.4px; }.chapter-heading > span { font-size: 9px; color: #c8ace4; padding: 3px 6px; border-radius: 4px; background: #64478930; }.chapter-heading #chapter-position { margin-left: auto; padding-right: 0; color: #9ca9ca; background: transparent; }
+.chapter-description { margin: 6px 0 9px; font-size: 10px; color: #9faccb; line-height: 1.6; }
+.chapter-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; font-size: 9px; color: #b6c2dc; }
+.chapter-progress-row > div { display: flex; gap: 5px; }.chapter-progress-row button { border: 1px solid #485377; border-radius: 6px; background: #17213e; padding: 6px 7px; font-size: 9px; white-space: nowrap; }.chapter-progress-row button:hover { border-color: #b08adb; }
+#stage-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 11px; min-height: 100px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -4px; padding: 4px; }
+#stages-dialog .stage-note { margin-top: 10px; font-size: 9px; }
+@media (max-height: 650px) {
+  #stages-dialog { padding: 16px; }
+  #stages-dialog .dialog-lead, #stages-dialog .chapter-description { display: none; }
+  #stages-dialog .challenge-collection { margin: 7px 0; padding: 7px 10px; }
+  .chapter-heading { margin-top: 8px; }.chapter-progress-row { padding-top: 6px; padding-bottom: 6px; }
+}
 .stage-card { display: flex; align-items: stretch; flex-direction: column; text-align: left; gap: 9px; min-width: 0; padding: 14px; border: 1px solid #4c5082; border-radius: 13px; background: linear-gradient(140deg, #222849, #151a35); }
 .stage-card:hover:not(:disabled) { border-color: #c08cf1; background: #30264b; }.stage-card.current { border-color: #b081e0; box-shadow: inset 0 0 18px #aa69f30d; }.stage-card:disabled { opacity: .5; }
 .stage-card-top { display: flex; justify-content: space-between; gap: 5px; font-size: 8px; color: #a9b2d6; letter-spacing: .3px; }.stage-stars { color: #efcf7f; letter-spacing: 1px; }

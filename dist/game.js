@@ -20,10 +20,9 @@
       Number.isSafeInteger(record.score) && record.score >= 0) progress[stage.id] = record;
   });
   function unlockedStage() {
-    let index = 0;
-    while (index < E.CHALLENGES.length - 1 && progress[E.CHALLENGES[index].id]) index++;
-    return index;
+    return E.unlockedChallenge(progress);
   }
+  let stagePage = 0;
   let best = Math.max(0, Number(read(BEST_KEY)) || 0);
   if (!Number.isSafeInteger(best)) best = 0;
   let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
@@ -185,7 +184,7 @@
     $('restart-label').textContent = active ? '다시 도전' : '새 게임';
     if (!result) return;
     const { stage, goals, movesLeft } = result;
-    $('stage-number').textContent = `STAGE ${String(E.CHALLENGES.indexOf(stage) + 1).padStart(2, '0')} / ${String(E.CHALLENGES.length).padStart(2, '0')}`;
+    $('stage-number').textContent = `CH ${String(stage.chapter).padStart(2, '0')} · STAGE ${String(stage.number).padStart(3, '0')} / ${E.CHALLENGES.length}`;
     $('stage-title').textContent = stage.title;
     $('moves-left').textContent = movesLeft; $('moves-total').textContent = `/ ${stage.moves}회`;
     $('moves-counter').classList.toggle('low', movesLeft <= 2 && result.status !== 'won');
@@ -523,16 +522,39 @@
   function showStages() {
     if (lock || anyDialog()) return;
     cancelDrag(); selected = null; cutPicking = false; render();
+    const currentIndex = E.CHALLENGES.findIndex(stage => stage.id === state.challenge?.id);
+    stagePage = Math.floor(Math.max(0, currentIndex < 0 ? unlockedStage() : currentIndex) / E.CHAPTER_SIZE);
+    renderStages(); $('stages-dialog').showModal();
+  }
+  function renderStages() {
     const list = $('stage-list'); list.replaceChildren();
+    const chapter = E.CHAPTERS[stagePage], start = stagePage * E.CHAPTER_SIZE;
+    const stages = E.CHALLENGES.slice(start, start + E.CHAPTER_SIZE), unlocked = unlockedStage();
     $('stages-completed').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length} 클리어`;
     $('stars-collected').textContent = `★ ${Object.values(progress).reduce((sum, record) => sum + record.stars, 0)} / ${E.CHALLENGES.length * 3}`;
-    E.CHALLENGES.forEach((stage, index) => {
+    const chooser = $('chapter-select'); chooser.replaceChildren();
+    E.CHAPTERS.forEach((item, index) => {
+      const option = document.createElement('option'); option.value = index;
+      option.textContent = `${String(item.id).padStart(2, '0')}. ${item.title} · ${item.start}–${item.end}`;
+      chooser.append(option);
+    });
+    chooser.value = stagePage;
+    $('chapter-prev').disabled = stagePage === 0;
+    $('chapter-next').disabled = stagePage === E.CHAPTERS.length - 1;
+    $('chapter-title').textContent = chapter.title;
+    $('chapter-difficulty').textContent = chapter.difficulty;
+    $('chapter-description').textContent = chapter.description;
+    $('chapter-progress').textContent = `${stages.filter(stage => progress[stage.id]).length} / ${stages.length} 클리어 · ★ ${stages.reduce((sum, stage) => sum + (progress[stage.id]?.stars || 0), 0)} / ${stages.length * 3}`;
+    $('chapter-position').textContent = `${stagePage + 1} / ${E.CHAPTERS.length} 챕터`;
+    stages.forEach((stage, localIndex) => {
+      const index = start + localIndex;
       const record = progress[stage.id], current = state.challenge?.id === stage.id;
       const button = document.createElement('button'); button.className = 'stage-card';
-      button.disabled = index > unlockedStage(); button.classList.toggle('current', current);
+      button.id = `stage-card-${index}`;
+      button.disabled = index > unlocked; button.classList.toggle('current', current);
       if (current) button.setAttribute('aria-current', 'step');
       const top = document.createElement('span'); top.className = 'stage-card-top';
-      const number = document.createElement('span'); number.textContent = `STAGE ${String(index + 1).padStart(2, '0')}`;
+      const number = document.createElement('span'); number.textContent = `STAGE ${String(index + 1).padStart(3, '0')}`;
       const stars = document.createElement('span'); stars.className = 'stage-stars'; stars.textContent = '★'.repeat(record?.stars || 0) + '☆'.repeat(3 - (record?.stars || 0)); stars.setAttribute('aria-label', `별 ${record?.stars || 0}개`);
       top.append(number, stars);
       const title = document.createElement('strong'); title.textContent = stage.title;
@@ -547,23 +569,33 @@
       });
       list.append(button);
     });
-    $('stages-dialog').showModal();
+    list.scrollTop = 0;
+  }
+  function changeChapter(page) {
+    stagePage = Math.max(0, Math.min(E.CHAPTERS.length - 1, page));
+    renderStages(); announce(`${E.CHAPTERS[stagePage].title}. ${$('chapter-progress').textContent}`);
+  }
+  function jumpToStage(index) {
+    changeChapter(Math.floor(index / E.CHAPTER_SIZE));
+    const button = $(`stage-card-${index}`);
+    button?.focus({ preventScroll: true }); button?.scrollIntoView({ block: 'nearest' });
   }
   function showChallengeResult() {
     const result = E.challengeStatus(state);
     if (!result || result.status === 'playing') return;
     const won = result.status === 'won', index = E.CHALLENGES.indexOf(result.stage), last = index === E.CHALLENGES.length - 1;
+    const chapterEnd = (index + 1) % E.CHAPTER_SIZE === 0;
     $('challenge-result-dialog').classList.toggle('success', won);
-    $('challenge-result-eyebrow').textContent = won ? last ? 'ALL STAGES CLEAR' : 'STAGE CLEAR' : 'TRY AGAIN';
-    $('challenge-result-title').textContent = won ? last ? '네온 마스터 달성!' : '스테이지 클리어!' : '한 번 더 도전해 볼까요?';
+    $('challenge-result-eyebrow').textContent = won ? last ? 'ALL STAGES CLEAR' : chapterEnd ? 'CHAPTER CLEAR' : 'STAGE CLEAR' : 'TRY AGAIN';
+    $('challenge-result-title').textContent = won ? last ? '200번째 빛을 완성했어요!' : chapterEnd ? '챕터 클리어!' : '스테이지 클리어!' : '한 번 더 도전해 볼까요?';
     $('result-stars').textContent = won ? '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars) : '↻';
     $('result-stars').setAttribute('aria-label', won ? `별 ${result.stars}개 획득` : '다시 도전');
-    $('challenge-result-message').textContent = won ? last ? '6개의 도전을 모두 완성했어요. 모든 스테이지에서 별 3개에 도전해 보세요.' : `${result.stage.title} 성공! 다음 스테이지가 열렸어요.` : result.reason === 'moves' ? '배치 횟수를 모두 사용했어요. 같은 보드와 블록으로 다시 도전할 수 있어요.' : '남은 컷으로도 놓을 수 있는 조각이 없어요. 배치 순서를 바꿔보세요.';
+    $('challenge-result-message').textContent = won ? last ? `${E.CHALLENGES.length}개의 도전을 모두 완성했어요. 모든 스테이지에서 별 3개에 도전해 보세요.` : chapterEnd ? `${E.CHAPTERS[result.stage.chapter - 1].title} 완료! 다음 챕터가 열렸어요.` : `${result.stage.title} 성공! 다음 스테이지가 열렸어요.` : result.reason === 'moves' ? '배치 횟수를 모두 사용했어요. 같은 보드와 블록으로 다시 도전할 수 있어요.' : '남은 컷으로도 놓을 수 있는 조각이 없어요. 배치 순서를 바꿔보세요.';
     renderGoals($('result-goals'), result.goals);
     $('result-moves').textContent = `${state.moves} / ${result.stage.moves}회`;
     $('result-score').textContent = state.score.toLocaleString('ko-KR');
     $('star-guide').textContent = won ? `★★★ ${result.stage.par}회 이내 · ★★ ${Math.min(result.stage.moves, result.stage.par + 2)}회 이내 · 컷은 배치 횟수에서 제외` : result.stage.hint;
-    $('challenge-next').textContent = won ? last ? '전체 스테이지 보기' : '다음 스테이지 →' : '다시 도전';
+    $('challenge-next').textContent = won ? last ? '전체 스테이지 보기' : chapterEnd ? '다음 챕터로 →' : '다음 스테이지 →' : '다시 도전';
     $('challenge-retry').hidden = !won;
     $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');
     announce(won ? `${result.stage.title} 클리어. 별 ${result.stars}개 획득.` : $('challenge-result-message').textContent);
@@ -585,6 +617,11 @@
   $('classic-mode').addEventListener('click', () => switchMode(false));
   $('challenge-mode').addEventListener('click', () => switchMode(true));
   $('stage-select-button').addEventListener('click', showStages);
+  $('chapter-prev').addEventListener('click', () => changeChapter(stagePage - 1));
+  $('chapter-next').addEventListener('click', () => changeChapter(stagePage + 1));
+  $('chapter-select').addEventListener('change', event => changeChapter(Number(event.target.value)));
+  $('go-current-stage').addEventListener('click', () => jumpToStage(Math.max(0, E.CHALLENGES.findIndex(stage => stage.id === state.challenge?.id))));
+  $('go-next-stage').addEventListener('click', () => jumpToStage(unlockedStage()));
   $('challenge-retry').addEventListener('click', restart);
   $('challenge-stages').addEventListener('click', () => { $('challenge-result-dialog').close(); showStages(); });
   $('challenge-next').addEventListener('click', () => {
@@ -606,6 +643,7 @@
   }));
   // A help dialog can cover the delayed result; show it once help is dismissed.
   $('rules-dialog').addEventListener('close', () => { if (state.over && !anyDialog()) showGameOver(); });
+  $('challenge-total').textContent = `${E.CHALLENGES.length} STAGES`;
   save(); render(); updateSound();
   if (state.over) endTimer = setTimeout(showGameOver, 150);
 })();

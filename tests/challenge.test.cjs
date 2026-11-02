@@ -13,7 +13,7 @@ const solutions = [
   [['cut', 0, 'vertical', 2], ['place', 0, 1, 6], ['place', 1, 3, 5], ['place', 2, 5, 0], ['place', 3, 7, 5]]
 ];
 
-E.CHALLENGES.forEach((stage, index) => test(`${stage.id}: authored solution earns 3 stars and persists`, () => {
+E.CHALLENGES.slice(0, 6).forEach((stage, index) => test(`${stage.id}: authored solution earns 3 stars and persists`, () => {
   let state = E.newChallenge(stage.id);
   assert.ok(E.validState(state)); assert.equal(state.over, false);
   assert.equal(E.fullLines(state.board).count, 0);
