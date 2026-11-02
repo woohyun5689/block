@@ -16,3 +16,20 @@
 @media(min-width:701px) and (max-height:760px){.cut-demo{display:none}}
 @media(max-width:380px){.cut-button{font-size:9px;padding:6px}.cut-button svg{width:13px;height:13px}.tray-copy #tray-count{font-size:8px}#cut-dialog{padding:20px}#cut-dialog h2{font-size:21px}.cut-result-piece{padding:11px 7px;min-width:45px}.cut-result-piece>span{font-size:8px}}
 #cut-dialog{word-break:keep-all}#cut-dialog .dialog-actions button{word-break:keep-all}
+.cut-editor{padding:28px 22px;min-height:132px}
+#cut-grid{--cut-unit:clamp(24px,8vw,44px);--cut-gap:12px;gap:var(--cut-gap);position:relative;isolation:isolate}
+.cut-tile{width:var(--cut-unit);height:var(--cut-unit);transition:transform .18s ease;pointer-events:none}
+.cut-vertical .cut-side-a{transform:translateX(-3px)}.cut-vertical .cut-side-b{transform:translateX(3px)}
+.cut-horizontal .cut-side-a{transform:translateY(-3px)}.cut-horizontal .cut-side-b{transform:translateY(3px)}
+.cut-seam{position:absolute;z-index:2;background:transparent;border:0;padding:0;color:#a0ae82;border-radius:6px;cursor:pointer;touch-action:manipulation}
+.cut-seam:before,.cut-seam:after{content:"";position:absolute;pointer-events:none}
+.seam-vertical{top:-15px;bottom:-8px;width:24px;left:calc(var(--at) * (var(--cut-unit) + var(--cut-gap)) - var(--cut-gap) / 2);transform:translateX(-50%)}
+.seam-horizontal{left:-15px;right:-8px;height:24px;top:calc(var(--at) * (var(--cut-unit) + var(--cut-gap)) - var(--cut-gap) / 2);transform:translateY(-50%)}
+.seam-vertical:before{top:15px;bottom:8px;left:50%;border-left:2px dashed currentColor}
+.seam-horizontal:before{left:15px;right:8px;top:50%;border-top:2px dashed currentColor}
+.cut-seam:after{width:12px;height:12px;border-radius:50%;background:#f4f6ed;border:2px solid currentColor;box-sizing:border-box}
+.seam-vertical:after{top:0;left:calc(50% - 5px)}.seam-horizontal:after{left:0;top:calc(50% - 5px)}
+.cut-seam:hover,.cut-seam:focus-visible{color:#b67c58;background:#cfad6c15}.cut-seam.cut-target{color:#b87550;z-index:3}
+.cut-seam.cut-target:after{background:#b87550;box-shadow:0 0 0 3px #b875501c}
+.cut-cost.warning{color:#ae6b45;font-weight:600}.cut-result-piece{min-width:90px}.demo-stick .demo-seam-gap{margin-left:6px;position:relative}
+.demo-stick .demo-seam-gap:before{content:"";position:absolute;left:-5px;top:-3px;bottom:-3px;border-left:1px dashed #b87550}

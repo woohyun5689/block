@@ -98,7 +98,7 @@
         button.setAttribute('aria-label', `${i + 1}번 ${colorNames[piece.color]} 블록, ${shape.rows}행 ${shape.cols}열 모양 ${shape.cells.length}칸${fits ? '' : ', 현재 공간 부족'}`);
         button.setAttribute('aria-pressed', String(selected === i));
         button.classList.toggle('selected', selected === i); button.classList.toggle('unavailable', !fits);
-        button.classList.toggle('cut-ready', cutPicking && shape.cells.length > 1);
+        button.classList.toggle('cut-ready', cutPicking && E.cutOptions(piece).length > 0);
         button.classList.toggle('fragment-slot', piece.shape === 'custom');
         button.disabled = state.over;
         const number = document.createElement('span'); number.className = 'slot-number'; number.textContent = i + 1; number.setAttribute('aria-hidden', 'true');
@@ -157,59 +157,82 @@
     if (lock || state.over || anyDialog() || !E.canCut(state)) return;
     cleanDrag(); clearPreview();
     if (cutPicking) { cutPicking = false; render(); return; }
-    if (selected !== null && E.getShape(state.tray[selected])?.cells.length > 1) { openCut(selected); return; }
+    if (selected !== null && E.cutOptions(state.tray[selected]).length > 0) { openCut(selected); return; }
     selected = null; cutPicking = true; keyboardMode = false; render();
     announce('자를 블록을 선택하세요. 한 판에 세 번 자를 수 있습니다.');
   }
   function openCut(slot) {
     const piece = state.tray[slot], shape = E.getShape(piece);
     if (lock || state.over || anyDialog() || !E.canCut(state) || !shape) return;
-    if (shape.cells.length <= 1) { setHint('한 칸 블록은 더 자를 수 없어요.', true, true); return; }
+    const options = E.cutOptions(piece);
+    if (!options.length) { setHint('이 블록에는 두 조각으로 나눌 연결선이 없어요.', true, true); return; }
     cleanDrag(); cutPicking = false; selected = slot; hovered = null; keyboardMode = false;
-    cutEdit = { slot, row: null, col: null };
+    cutEdit = { slot, axis: null, at: null };
     render();
     const grid = $('cut-grid'); grid.replaceChildren(); grid.className = `color-${piece.color}`;
     grid.style.setProperty('--cols', shape.cols); grid.style.setProperty('--rows', shape.rows);
     shape.cells.forEach(([r, c]) => {
-      const cell = document.createElement('button'); cell.type = 'button'; cell.className = 'cut-cell piece-cell';
-      cell.id = `cut-cell-${r}-${c}`; cell.style.gridRow = r + 1; cell.style.gridColumn = c + 1;
-      cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열 마디 선택`); cell.setAttribute('aria-pressed', 'false');
-      cell.addEventListener('click', () => previewCut(r, c)); grid.append(cell);
+      const cell = document.createElement('span'); cell.className = 'cut-tile piece-cell';
+      cell.dataset.row = r; cell.dataset.col = c;
+      cell.style.gridRow = r + 1; cell.style.gridColumn = c + 1;
+      cell.setAttribute('aria-hidden', 'true'); grid.append(cell);
     });
-    $('cut-preview').innerHTML = '<p>위를 눌러 결과를 확인하세요.</p>';
+    options.forEach(({ axis, at, pieces }) => {
+      const seam = document.createElement('button'); seam.type = 'button';
+      seam.className = `cut-seam seam-${axis}`; seam.id = `cut-seam-${axis}-${at}`;
+      seam.style.setProperty('--at', at); seam.setAttribute('aria-pressed', 'false');
+      const unit = axis === 'vertical' ? '열' : '행';
+      const sizes = pieces.map(part => E.getShape(part).cells.length);
+      const label = `${at}${unit}과 ${at + 1}${unit} 사이 연결선: ${sizes[0]}칸과 ${sizes[1]}칸으로 나누기`;
+      seam.setAttribute('aria-label', label); seam.title = label;
+      seam.addEventListener('click', () => previewCut(axis, at)); grid.append(seam);
+    });
+    $('cut-preview').innerHTML = '<p>블록 사이의 점선을 선택하세요.</p>';
     $('cut-piece-count').textContent = '미리보기';
     $('cut-cost').textContent = `남은 컷 ${state.cutsLeft}회 · 확정할 때만 1회 사용해요.`;
+    $('cut-cost').classList.remove('warning');
     $('confirm-cut').disabled = true; $('cut-dialog').showModal();
   }
-  function previewCut(row, col) {
+  function previewCut(axis, at) {
     if (!cutEdit) return;
-    const pieces = E.splitPiece(state.tray[cutEdit.slot], row, col);
+    const pieces = E.splitPiece(state.tray[cutEdit.slot], axis, at);
     if (!pieces) return;
-    cutEdit.row = row; cutEdit.col = col;
+    cutEdit.axis = axis; cutEdit.at = at;
+    $('cut-grid').classList.toggle('cut-vertical', axis === 'vertical');
+    $('cut-grid').classList.toggle('cut-horizontal', axis === 'horizontal');
     $('cut-grid').querySelectorAll('button').forEach(button => {
-      const active = button.id === `cut-cell-${row}-${col}`;
+      const active = button.id === `cut-seam-${axis}-${at}`;
       button.classList.toggle('cut-target', active); button.setAttribute('aria-pressed', String(active));
+    });
+    $('cut-grid').querySelectorAll('.cut-tile').forEach(tile => {
+      const first = Number(axis === 'vertical' ? tile.dataset.col : tile.dataset.row) < at;
+      tile.classList.toggle('cut-side-a', first); tile.classList.toggle('cut-side-b', !first);
     });
     const preview = $('cut-preview'); preview.replaceChildren();
     pieces.forEach((piece, index) => {
       const part = document.createElement('div'); part.className = 'cut-result-piece';
-      const label = document.createElement('span'); label.textContent = `${E.getShape(piece).cells.length}칸${index === pieces.length - 1 ? ' · 떼어낸 마디' : ''}`;
+      const side = axis === 'vertical' ? ['왼쪽', '오른쪽'][index] : ['위', '아래'][index];
+      const label = document.createElement('span'); label.textContent = `${side} · ${E.getShape(piece).cells.length}칸`;
       part.append(pieceElement(piece, 17), label); preview.append(part);
     });
     const total = pieces.reduce((sum, piece) => sum + E.getShape(piece).cells.length, 0);
-    $('cut-piece-count').textContent = `${pieces.length}조각 · 총 ${total}칸 그대로`;
+    $('cut-piece-count').textContent = `${pieces.map(piece => E.getShape(piece).cells.length + '칸').join(' + ')} · 총 ${total}칸`;
+    const endsGame = E.cut(state, cutEdit.slot, axis, at)?.state.over;
+    $('cut-cost').classList.toggle('warning', !!endsGame);
+    $('cut-cost').textContent = endsGame ? '이 위치로 자르면 가능한 수가 없어 게임이 끝나요.' : `남은 컷 ${state.cutsLeft}회 · 확정할 때만 1회 사용해요.`;
     $('confirm-cut').disabled = false;
     announce(`${pieces.map(piece => E.getShape(piece).cells.length + '칸').join(', ')} 블록으로 나뉩니다. 확정하면 컷 한 번을 사용합니다.`);
   }
   function confirmCut() {
-    if (!cutEdit || cutEdit.row === null) return;
-    const result = E.cut(state, cutEdit.slot, cutEdit.row, cutEdit.col);
+    if (!cutEdit || cutEdit.axis === null) return;
+    const result = E.cut(state, cutEdit.slot, cutEdit.axis, cutEdit.at);
     if (!result) return;
     state = result.state; selected = null; hovered = null; cutPicking = false;
     $('cut-dialog').close(); cutEdit = null; render(); save(); playTone('cut');
-    setHint(`${result.pieces.length}조각으로 나눴어요! 각 조각을 따로 놓아보세요.`, false, true);
+    if (!state.over) setHint('두 조각으로 나눴어요! 각 조각을 따로 놓아보세요.', false, true);
     announce(`${result.pieces.length}조각으로 잘랐습니다. 남은 컷 ${state.cutsLeft}회.`);
     tray.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    if (state.over) { clearTimeout(endTimer); endTimer = setTimeout(showGameOver, 330); }
   }
   function clearPreview() {
     renderBoard(); hovered = null; board.removeAttribute('aria-activedescendant');

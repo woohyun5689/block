@@ -63,13 +63,29 @@
     const minR = Math.min(...cells.map(p => p[0])), minC = Math.min(...cells.map(p => p[1]));
     return { shape: 'custom', color, cells: cells.map(([r, c]) => [r - minR, c - minC]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) };
   }
-  function splitPiece(piece, row, col) {
+  function splitPiece(piece, axis, at) {
     const shape = getShape(piece);
-    if (!shape || shape.cells.length <= 1 || !shape.cells.some(([r, c]) => r === row && c === col)) return null;
-    const rest = shape.cells.filter(([r, c]) => r !== row || c !== col);
-    const parts = components(rest).sort((a, b) => b.length - a.length);
-    // The cut-out cell is preserved as a separate piece: cutting never destroys tiles.
-    return [...parts.map(cells => fragment(cells, piece.color)), fragment([[row, col]], piece.color)];
+    if (!shape || !['vertical', 'horizontal'].includes(axis) || !Number.isInteger(at)) return null;
+    const coordinate = axis === 'vertical' ? 1 : 0;
+    const limit = axis === 'vertical' ? shape.cols : shape.rows;
+    if (at <= 0 || at >= limit) return null;
+    const first = shape.cells.filter(cell => cell[coordinate] < at);
+    const second = shape.cells.filter(cell => cell[coordinate] >= at);
+    // Cut the connections along a grid seam. Both sides must remain single pieces.
+    if (!first.length || !second.length || components(first).length !== 1 || components(second).length !== 1) return null;
+    return [fragment(first, piece.color), fragment(second, piece.color)];
+  }
+  function cutOptions(piece) {
+    const shape = getShape(piece), options = [];
+    if (!shape) return options;
+    for (const axis of ['vertical', 'horizontal']) {
+      const limit = axis === 'vertical' ? shape.cols : shape.rows;
+      for (let at = 1; at < limit; at++) {
+        const pieces = splitPiece(piece, axis, at);
+        if (pieces) options.push({ axis, at, pieces });
+      }
+    }
+    return options;
   }
   function deal(random = Math.random) {
     return Array.from({ length: 3 }, () => ({
@@ -94,14 +110,27 @@
   }
   const hasMoves = (board, tray) => tray.some(piece => piece && placements(board, piece).length > 0);
   function canCut(state) {
-    return state.cutsLeft > 0 && state.tray.some(piece => (getShape(piece)?.cells.length || 0) > 1);
+    return state.cutsLeft > 0 && state.tray.some(piece => cutOptions(piece).length > 0);
   }
   function canContinue(state) {
-    return hasMoves(state.board, state.tray) || (canCut(state) && state.board.some(row => row.includes(0)));
+    if (hasMoves(state.board, state.tray)) return true;
+    if (state.cutsLeft <= 0 || !state.board.some(row => row.includes(0))) return false;
+    const memo = new Map();
+    function canMakeFit(piece, budget) {
+      const shape = getShape(piece);
+      if (!shape) return false;
+      const key = `${budget}:${shape.cells.map(cell => cell.join(',')).join(';')}`;
+      if (memo.has(key)) return memo.get(key);
+      const fits = placements(state.board, piece).length > 0 ||
+        (budget > 0 && cutOptions(piece).some(option => option.pieces.some(part => canMakeFit(part, budget - 1))));
+      memo.set(key, fits);
+      return fits;
+    }
+    return state.tray.some(piece => piece && canMakeFit(piece, state.cutsLeft));
   }
-  function cut(state, slot, row, col) {
+  function cut(state, slot, axis, at) {
     if (state.over || !canCut(state)) return null;
-    const pieces = splitPiece(state.tray[slot], row, col);
+    const pieces = splitPiece(state.tray[slot], axis, at);
     if (!pieces) return null;
     const next = copy(state);
     next.tray = next.tray.flatMap((piece, i) => i === slot ? pieces : piece ? [piece] : []);
@@ -177,5 +206,5 @@
     return next;
   }
   return { SIZE, CUTS_PER_GAME, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
-    canContinue, canCut, splitPiece, cut, fullLines, preview, newGame, place, validState, restore };
+    canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore };
 });
