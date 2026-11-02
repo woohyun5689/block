@@ -649,10 +649,8 @@
   });
   $('start-game-button').addEventListener('click', showModeSelection);
   $('mode-home-button').addEventListener('click', () => { $('options-dialog').close(); showModeSelection(); });
-  $('mode-title-button').addEventListener('click', returnToTitle);
   $('choose-classic').addEventListener('click', () => enterGame(false));
   $('choose-challenge').addEventListener('click', () => enterGame(true));
-  $('mode-help-button').addEventListener('click', showHelp);
   $('title-help-button').addEventListener('click', showHelp);
   $('help-button').addEventListener('click', showHelp);
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
