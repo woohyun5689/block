@@ -89,7 +89,7 @@ test('invalid challenge saves are rejected; classic saves stay separate', () => 
     { ...state, challenge: { ...state.challenge, revision: 999 } }
   ]) assert.equal(E.restore(bad), null);
   assert.equal(E.newChallenge('missing'), null);
-  const classic = E.newGame(); assert.equal(classic.version, 4);
+  const classic = E.newGame(); assert.equal(classic.version, 5);
   assert.equal(E.challengeStatus(classic), null); assert.deepEqual(E.restore(classic), classic);
 });
 

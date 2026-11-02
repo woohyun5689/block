@@ -179,7 +179,7 @@ test('custom shapes and charges survive saving; legacy saves migrate without cle
   const cut = E.cut(fixture(), 1, 'vertical', 1).state;
   assert.deepEqual(E.restore(JSON.parse(JSON.stringify(cut))), cut);
   const old = fixture(); old.version = 1; delete old.cutsLeft; old.board[7][7] = 3; old.score = 990;
-  const restored = E.restore(old); assert.equal(restored.version, 4); assert.equal(restored.cutsLeft, 3);
+  const restored = E.restore(old); assert.equal(restored.version, 5); assert.equal(restored.cutsLeft, 3);
   assert.deepEqual(restored.board, old.board); assert.equal(restored.score, 990);
   for (const bad of [
     { ...cut, cutsLeft: -1 }, { ...cut, cutsLeft: 4 },
