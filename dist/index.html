@@ -31,7 +31,26 @@
       <p class="title-kicker"><span></span> CUT · FIT · CLEAR <span></span></p>
       <h1 id="title-heading" class="title-art">
         <img class="title-logo" src="assets/neonfit-logo.png" alt="네온핏 — NEON FIT" width="1774" height="887" fetchpriority="high" decoding="async">
-        <span class="title-laser-track" aria-hidden="true"><span class="title-laser"></span></span>
+        <svg class="title-laser-fx" viewBox="0 0 1774 887" aria-hidden="true" focusable="false">
+          <defs>
+            <path id="title-cut-line" d="M80 582 L160 570 L320 547 L500 520 L700 505 L900 480 L1100 455 L1300 432 L1500 405 L1660 390"/>
+            <linearGradient id="title-cut-ends" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="1660" y2="0">
+              <stop stop-color="white" stop-opacity="0"/><stop offset=".07" stop-color="white"/><stop offset=".93" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="title-cut-light">
+              <stop stop-color="#ff4fcb" stop-opacity="0"/><stop offset=".5" stop-color="#ff69da" stop-opacity=".35"/><stop offset=".84" stop-color="#ffc4ef" stop-opacity=".85"/><stop offset=".94" stop-color="#fff8ff"/><stop offset="1" stop-color="#ff95df" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="title-cut-soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+            <mask id="title-cut-halo" maskUnits="userSpaceOnUse" x="0" y="0" width="1774" height="887">
+              <use href="#title-cut-line" fill="none" stroke="url(#title-cut-ends)" stroke-width="24" stroke-linecap="round" filter="url(#title-cut-soft)"/>
+            </mask>
+            <mask id="title-cut-core" maskUnits="userSpaceOnUse" x="0" y="0" width="1774" height="887">
+              <use href="#title-cut-line" fill="none" stroke="url(#title-cut-ends)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+          <g mask="url(#title-cut-halo)" opacity=".7"><rect class="title-laser-sweep" x="-240" y="0" width="240" height="887" fill="url(#title-cut-light)"/></g>
+          <g mask="url(#title-cut-core)"><rect class="title-laser-sweep" x="-240" y="0" width="240" height="887" fill="url(#title-cut-light)"/></g>
+        </svg>
         <span class="title-glint title-glint-a" aria-hidden="true"></span>
         <span class="title-glint title-glint-b" aria-hidden="true"></span>
         <span class="title-glint title-glint-c" aria-hidden="true"></span>
