@@ -65,9 +65,37 @@
     <p class="title-signature" aria-hidden="true">NEON GLASS ARCADE</p>
   </main>
 
+  <main class="mode-select-screen" id="mode-select-screen" aria-labelledby="mode-select-heading" hidden inert>
+    <div class="mode-select-content">
+      <nav class="mode-select-nav" aria-label="모드 선택 메뉴">
+        <button class="mode-back-button" id="mode-title-button"><svg><use href="#i-arrow"/></svg>타이틀로</button>
+        <span class="mode-wordmark" aria-hidden="true">NEON FIT</span>
+        <button class="icon-button" id="mode-help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg></button>
+      </nav>
+      <div class="mode-select-intro"><p class="eyebrow">SELECT YOUR MODE</p><h1 id="mode-select-heading" tabindex="-1">플레이 모드 선택</h1><p>오늘은 어떤 플레이를 즐겨볼까요?</p></div>
+      <div class="mode-choices" role="group" aria-label="플레이할 모드">
+        <button class="mode-choice mode-choice-classic" id="choose-classic" aria-labelledby="classic-choice-title classic-choice-action" aria-describedby="classic-choice-description classic-choice-status">
+          <span class="mode-choice-visual" aria-hidden="true"><span class="mode-emblem mode-infinity">∞</span><span class="mode-choice-type">ENDLESS PLAY</span></span>
+          <span class="mode-choice-copy"><strong id="classic-choice-title">클래식</strong><span id="classic-choice-description">시간 제한 없이 쌓고 지우며 <br>나만의 최고 기록에 도전하세요.</span></span>
+          <span class="mode-choice-record"><span>최고 기록</span><strong id="classic-choice-record">0점</strong></span>
+          <span class="mode-choice-status" id="classic-choice-status">레이저 컷 3회</span>
+          <span class="mode-choice-action"><span id="classic-choice-action">플레이하기</span><svg><use href="#i-arrow"/></svg></span>
+        </button>
+        <button class="mode-choice mode-choice-challenge" id="choose-challenge" aria-labelledby="challenge-choice-title challenge-choice-action" aria-describedby="challenge-choice-description challenge-choice-status">
+          <span class="mode-choice-visual" aria-hidden="true"><span class="mode-emblem"><svg><use href="#i-cup"/></svg></span><span class="mode-choice-type" id="choice-stage-total">200 STAGES</span></span>
+          <span class="mode-choice-copy"><strong id="challenge-choice-title">챌린지</strong><span id="challenge-choice-description">제한된 배치 안에 목표를 달성하며 <br>한 단계씩 다음 도전을 열어보세요.</span></span>
+          <span class="mode-choice-record"><span>스테이지 클리어</span><strong id="challenge-choice-record">0 / 200</strong></span>
+          <span class="mode-choice-status" id="challenge-choice-status">★ 0 / 600 · 10개 챕터</span>
+          <span class="mode-choice-action"><span id="challenge-choice-action">도전하기</span><svg><use href="#i-arrow"/></svg></span>
+        </button>
+      </div>
+      <p class="mode-save-note"><span></span>플레이와 기록은 모드별로 저장돼요.</p>
+    </div>
+  </main>
+
   <div id="game-screen" hidden inert>
   <header class="site-header">
-    <button class="brand" id="title-home-button" aria-label="타이틀 화면으로 돌아가기" title="타이틀 화면으로 돌아가기"><svg><use href="#i-arrow"/></svg><span>NEON FIT</span></button>
+    <button class="brand" id="mode-home-button" aria-label="모드 선택으로 돌아가기" title="모드 선택으로 돌아가기"><svg><use href="#i-arrow"/></svg><span>모드 선택</span></button>
     <nav aria-label="게임 설정">
       <button class="icon-button" id="sound-button" aria-label="효과음 켜기" aria-pressed="false" title="효과음 켜기"><svg><use href="#i-muted"/></svg></button>
       <button class="help-button" id="help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg><span>플레이 방법</span></button>

@@ -3,7 +3,7 @@
   const E = window.BlockEngine;
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
-  const titleScreen = $('title-screen'), gameScreen = $('game-screen');
+  const titleScreen = $('title-screen'), modeScreen = $('mode-select-screen'), gameScreen = $('game-screen');
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
   const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
@@ -464,7 +464,9 @@
     if (target) commit(target.row, target.col);
   });
   document.addEventListener('keydown', event => {
-    if (!titleScreen.hidden || anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!modeScreen.hidden && event.key === 'Escape') { event.preventDefault(); returnToTitle(); return; }
+    if (gameScreen.hidden) return;
     if (event.key === 'Escape') {
       cleanDrag(); selected = null; hovered = null; keyboardMode = false; cutPicking = false; render(); board.removeAttribute('aria-activedescendant'); return;
     }
@@ -494,7 +496,7 @@
     }
   });
   function showGameOver() {
-    if (!titleScreen.hidden || !state.over) return;
+    if (gameScreen.hidden || !state.over) return;
     if (state.challenge) { if (!anyDialog()) showChallengeResult(); return; }
     $('final-score').textContent = state.score.toLocaleString('ko-KR'); $('final-lines').textContent = state.lines;
     $('final-combo').textContent = `${state.maxCombo}×`;
@@ -601,26 +603,47 @@
     $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');
     announce(won ? `${result.stage.title} 클리어. 별 ${result.stars}개 획득.` : $('challenge-result-message').textContent);
   }
-  function enterGame() {
-    if (titleScreen.hidden || anyDialog()) return;
-    titleScreen.hidden = true; titleScreen.inert = true;
-    gameScreen.hidden = false; gameScreen.inert = false;
+  function showScreen(screen) {
+    [titleScreen, modeScreen, gameScreen].forEach(item => { item.hidden = item !== screen; item.inert = item !== screen; });
     window.scrollTo(0, 0);
-    activate(state);
   }
-  function returnToTitle() {
+  function renderModeSelection() {
+    const stars = Object.values(progress).reduce((sum, record) => sum + record.stars, 0);
+    $('classic-choice-record').textContent = `${best.toLocaleString('ko-KR')}점`;
+    $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? `진행 중 · ${classicState.score.toLocaleString('ko-KR')}점` : `레이저 컷 ${E.CUTS_PER_GAME}회 · 시간 제한 없음`;
+    $('classic-choice-action').textContent = classicState.over ? '플레이 결과 보기' : classicState.moves > 0 ? '이어서 플레이' : '플레이하기';
+    $('choice-stage-total').textContent = `${E.CHALLENGES.length} STAGES`;
+    $('challenge-choice-record').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length}`;
+    $('challenge-choice-status').textContent = `★ ${stars} / ${E.CHALLENGES.length * 3} · ${E.CHAPTERS.length}개 챕터`;
+    $('challenge-choice-action').textContent = challengeState?.over ? '도전 결과 보기' : challengeState?.moves > 0 ? '이어서 도전' : '도전하기';
+  }
+  function showModeSelection() {
     if (anyDialog()) return;
     clearTimeout(endTimer); cancelDrag(); save();
     selected = null; hovered = null; keyboardMode = false; cutPicking = false;
-    gameScreen.hidden = true; gameScreen.inert = true;
-    titleScreen.hidden = false; titleScreen.inert = false;
-    window.scrollTo(0, 0);
+    renderModeSelection(); showScreen(modeScreen);
+    $('mode-select-heading').focus({ preventScroll: true });
+    announce('클래식 또는 챌린지 모드를 선택하세요. 진행 중인 플레이는 각각 저장되어 있어요.');
+  }
+  function enterGame(challenge) {
+    if (modeScreen.hidden || anyDialog()) return;
+    save();
+    const next = challenge ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
+    showScreen(gameScreen); activate(next);
+  }
+  function returnToTitle() {
+    if (anyDialog()) return;
+    clearTimeout(endTimer); showScreen(titleScreen);
     $('start-game-button').focus({ preventScroll: true });
-    announce('네온핏 타이틀 화면입니다. 게임 시작을 누르면 이어서 플레이할 수 있어요.');
+    announce('네온핏 타이틀 화면입니다. 게임 시작을 누르면 플레이 모드를 선택할 수 있어요.');
   }
   const showHelp = () => { cancelDrag(); $('rules-dialog').showModal(); };
-  $('start-game-button').addEventListener('click', enterGame);
-  $('title-home-button').addEventListener('click', returnToTitle);
+  $('start-game-button').addEventListener('click', showModeSelection);
+  $('mode-home-button').addEventListener('click', showModeSelection);
+  $('mode-title-button').addEventListener('click', returnToTitle);
+  $('choose-classic').addEventListener('click', () => enterGame(false));
+  $('choose-challenge').addEventListener('click', () => enterGame(true));
+  $('mode-help-button').addEventListener('click', showHelp);
   $('title-help-button').addEventListener('click', showHelp);
   $('help-button').addEventListener('click', showHelp);
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
