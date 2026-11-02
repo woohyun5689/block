@@ -18,6 +18,7 @@
     <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 5-6 4H2v6h3l6 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 3h.01"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.5A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.5 2h5l.5 2.4 2 1.2 2.3-.8 2.5 4.4-1.8 1.6v2.4l1.8 1.6-2.5 4.4-2.3-.8-2 1.2-.5 2.4h-5L9 19.6l-2-1.2-2.3.8-2.5-4.4L4 13.2v-2.4L2.2 9.2l2.5-4.4 2.3.8 2-1.2Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
     <symbol id="i-cup" viewBox="0 0 24 24"><path d="M8 3h8v7a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-4 2h8m-7-2h6"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
@@ -101,12 +102,7 @@
 
   <div id="game-screen" hidden inert>
   <header class="site-header">
-    <button class="brand" id="mode-home-button" aria-label="모드 선택으로 돌아가기" title="모드 선택으로 돌아가기"><svg><use href="#i-arrow"/></svg><span>모드 선택</span></button>
-    <nav aria-label="게임 설정">
-      <button class="icon-button" id="new-game-button" aria-label="새 게임" title="새 게임"><svg><use href="#i-refresh"/></svg></button>
-      <button class="icon-button" id="sound-button" aria-label="효과음 켜기" aria-pressed="false" title="효과음 켜기"><svg><use href="#i-muted"/></svg></button>
-      <button class="help-button" id="help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg><span>플레이 방법</span></button>
-    </nav>
+    <button class="options-button" id="options-button" aria-haspopup="dialog" aria-controls="options-dialog"><svg aria-hidden="true"><use href="#i-settings"/></svg>옵션</button>
   </header>
 
   <main class="layout">
@@ -139,6 +135,17 @@
   </div>
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="options-dialog" aria-labelledby="options-title">
+    <div class="options-heading"><h2 id="options-title">옵션</h2><button class="icon-button close-dialog" aria-label="옵션 닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="options-list">
+      <button class="option-row" id="sound-button" aria-label="효과음 켜기" aria-pressed="false"><svg aria-hidden="true"><use href="#i-muted"/></svg><span class="option-label">효과음</span><span class="option-toggle" aria-hidden="true"><span id="sound-state">꺼짐</span><i></i></span></button>
+      <button class="option-row" id="help-button"><svg aria-hidden="true"><use href="#i-help"/></svg><span class="option-label">플레이 방법</span><svg class="option-trail" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button class="option-row" id="new-game-button" aria-label="새 게임"><svg aria-hidden="true"><use href="#i-refresh"/></svg><span class="option-label" id="restart-option-label">새 게임</span><svg class="option-trail" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button class="option-row option-row-back" id="mode-home-button" aria-label="모드 선택으로 돌아가기"><svg aria-hidden="true"><use href="#i-arrow"/></svg><span class="option-label">모드 선택</span><svg class="option-trail" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </div>
+    <button class="primary-button close-dialog" id="options-resume" autofocus>계속 플레이</button>
+  </dialog>
 
   <dialog id="rules-dialog" aria-labelledby="rules-title"><div class="dialog-top"><span class="eyebrow">HOW TO PLAY</span><button class="icon-button close-dialog" aria-label="플레이 방법 닫기"><svg><use href="#i-close"/></svg></button></div><h2 id="rules-title">한 줄만 채우면, 팡!</h2><p class="dialog-lead">간단한 규칙으로 즐기는 나만의 블록 퍼즐.</p>
     <p class="dialog-lead"><b>클래식</b>은 최고 기록에, <b>챌린지</b>는 10개 챕터의 200개 고정 퍼즐에 도전해요. 제한된 배치 횟수 안에 모든 목표를 달성하면 성공! 적은 배치로 성공할수록 별을 더 받고, 다음 스테이지가 열려요. 클래식은 컷 3회로 시작하며 현재 판의 점수 10,000점마다 1회를 추가로 받아요. 챌린지는 스테이지에 따라 0~2회입니다. 자르기는 배치 횟수를 쓰지 않지만, 잘린 조각은 놓을 때마다 한 번씩 사용해요. 모드를 전환해도 각 플레이는 따로 저장돼요.</p>

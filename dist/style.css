@@ -145,15 +145,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .mode-input-hint > span { display: flex; align-items: center; gap: 5px; }
 .mode-input-hint kbd { padding: 2px 4px; border: 1px solid #344058; border-radius: 2px; background: transparent; color: #8fa1b9; font: inherit; }
 .site-header, .layout { width: calc(100% - 36px); max-width: var(--game-width); margin-left: auto; margin-right: auto; }
-.site-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0 12px; }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 7px 3px; border: 0; border-radius: 8px; background: transparent; color: #a3eeff; font-size: 15px; font-weight: 700; }
-.brand svg { width: 16px; height: 16px; transform: rotate(180deg); color: #83a3c4; }
-.brand:hover { color: #fff; }
-.site-header nav { display: flex; flex-shrink: 0; align-items: center; gap: 9px; }
-.site-header .icon-button, .site-header .help-button { min-width: 44px; min-height: 44px; }
-.icon-button, .help-button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #4850a1; border-radius: 11px; background: linear-gradient(145deg, #202957, #0d1432); box-shadow: inset 0 1px #9aaaff3b, 0 4px 10px #0003; color: #c7daff; transition: border-color .15s, box-shadow .15s; }
-.help-button span { display: none; }
-.icon-button:hover, .help-button:hover { border-color: #769bff; box-shadow: 0 0 14px #5586ff30; }
+.site-header { display: flex; justify-content: flex-end; align-items: center; padding: 12px 0 10px; }
+.icon-button, .options-button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #4850a1; border-radius: 11px; background: linear-gradient(145deg, #202957, #0d1432); box-shadow: inset 0 1px #9aaaff3b, 0 4px 10px #0003; color: #c7daff; transition: border-color .15s, box-shadow .15s; }
+.options-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-height: 44px; padding: 0 13px; font-size: 12px; font-weight: 700; }
+.options-button svg { width: 18px; height: 18px; }
+.icon-button:hover, .options-button:hover { border-color: #769bff; box-shadow: 0 0 14px #5586ff30; }
 .layout { margin-top: 0; margin-bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 .game-section { min-width: 0; }
 .challenge-panel { margin-bottom: 15px; padding: 15px; border: 1px solid #7252a0; border-radius: 15px; background: radial-gradient(ellipse at 100% 0, #6a31812e, transparent 65%), linear-gradient(125deg, #211b42, #101a36); box-shadow: inset 0 1px #d5a7ff17; }
@@ -313,6 +309,24 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 .secondary-button { border: 1px solid #3c5282; background: #172342; color: #b7c7e8; }
 .secondary-button:hover { border-color: #7296cd; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#options-dialog { max-width: 360px; padding: 24px; }
+.options-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.options-heading h2 { margin: 0; }
+.options-heading .icon-button { width: 44px; height: 44px; }
+.options-list { border-top: 1px solid #314466; }
+.option-row { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 58px; padding: 12px 2px; border: 0; border-bottom: 1px solid #314466; border-radius: 0; background: transparent; color: #e0ecff; text-align: left; touch-action: manipulation; }
+.option-row:hover { background: #9acbff08; }
+.option-row > svg { width: 20px; height: 20px; color: #9eb9df; }
+.option-label { flex: 1; font-size: 14px; font-weight: 600; }
+.option-row .option-trail { width: 16px; height: 16px; color: #7389ab; }
+.option-row-back > svg:first-child { transform: rotate(180deg); }
+.option-toggle { display: flex; align-items: center; gap: 9px; color: #8fa3c3; font-size: 11px; }
+.option-toggle i { position: relative; display: block; width: 34px; height: 20px; border: 1px solid #536180; border-radius: 12px; background: #27334d; }
+.option-toggle i::before { content: ""; position: absolute; width: 14px; height: 14px; top: 2px; left: 2px; border-radius: 50%; background: #a6b5cc; transition: transform .16s, background .16s; }
+.option-row[aria-pressed="true"] .option-toggle { color: #8df0ff; }
+.option-row[aria-pressed="true"] .option-toggle i { border-color: #3bbed4; background: #176174; }
+.option-row[aria-pressed="true"] .option-toggle i::before { transform: translateX(14px); background: #a0f4ff; }
+#options-resume { min-height: 48px; margin-top: 22px; }
 .dialog-symbol { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; color: #72dfff; background: #17466966; border: 1px solid #3184b35e; margin: 4px auto 18px; }
 .dialog-symbol svg { width: 26px; height: 26px; }
 #restart-dialog, #gameover-dialog { text-align: center; }
@@ -428,7 +442,6 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 }
 @media (min-width: 701px) and (max-height: 800px) {
   .site-header { padding-top: 10px; padding-bottom: 10px; }
-  .brand { max-width: 280px; }
   .scoreboard { margin-bottom: 11px; gap: 8px; }
   .score-stat, .best-score { padding: 7px 11px; }.score-line strong, .best-score strong { font-size: 24px; }
   .combo-badge { padding: 6px 9px; }.combo-badge strong { font-size: 20px; }
@@ -438,8 +451,7 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
   :root { --game-width: 500px; }
   .site-header, .layout { width: calc(100% - 28px); }
   .site-header { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 12px; }
-  .brand { max-width: 330px; }
-  .site-header nav { gap: 7px; }.icon-button, .help-button { width: 37px; height: 37px; }
+  .icon-button { width: 37px; height: 37px; }
   .scoreboard { gap: 8px; }.score-stat, .best-score { padding: 8px 12px; }
   .score-line strong, .best-score strong { font-size: 26px; }.combo-badge { padding: 7px 10px; }
   .board-wrap { border-radius: 17px; padding: 10px; }.board-wrap::before { border-radius: 13px; }
@@ -450,8 +462,7 @@ kbd { font-family: inherit; border: 1px solid #425688; border-radius: 4px; paddi
 }
 @media (max-width: 370px) {
   .site-header, .layout { width: calc(100% - 20px); }
-  .site-header { gap: 10px; }.site-header nav { gap: 6px; }
-  .icon-button, .help-button { width: 33px; height: 35px; }
+  .icon-button { width: 33px; height: 35px; }
   .score-stat, .best-score { padding: 8px 10px; }.score-line strong, .best-score strong { font-size: 23px; }
   .combo-badge { padding: 6px 8px; gap: 3px; }.combo-badge svg { width: 13px; }.combo-badge > span { font-size: 8px; }
   .board-wrap { padding: 8px; }

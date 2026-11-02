@@ -75,6 +75,7 @@
     b.setAttribute('aria-pressed', String(sound));
     b.setAttribute('aria-label', sound ? '효과음 끄기' : '효과음 켜기'); b.title = b.getAttribute('aria-label');
     b.querySelector('use').setAttribute('href', sound ? '#i-volume' : '#i-muted');
+    $('sound-state').textContent = sound ? '켜짐' : '꺼짐';
   }
   function playTone(kind) {
     if (!sound) return;
@@ -179,6 +180,7 @@
     $('challenge-panel').hidden = !active;
     $('new-game-button').setAttribute('aria-label', active ? '다시 도전' : '새 게임');
     $('new-game-button').title = active ? '다시 도전' : '새 게임';
+    $('restart-option-label').textContent = active ? '다시 도전' : '새 게임';
     if (!result) return;
     const { stage, goals, movesLeft } = result;
     $('stage-number').textContent = `CH ${String(stage.chapter).padStart(2, '0')} · STAGE ${String(stage.number).padStart(3, '0')} / ${E.CHALLENGES.length}`;
@@ -641,8 +643,12 @@
     announce('네온핏 타이틀 화면입니다. 게임 시작을 누르면 플레이 모드를 선택할 수 있어요.');
   }
   const showHelp = () => { cancelDrag(); $('rules-dialog').showModal(); };
+  $('options-button').addEventListener('click', () => {
+    if (gameScreen.hidden || anyDialog()) return;
+    cancelDrag(); $('options-dialog').showModal();
+  });
   $('start-game-button').addEventListener('click', showModeSelection);
-  $('mode-home-button').addEventListener('click', showModeSelection);
+  $('mode-home-button').addEventListener('click', () => { $('options-dialog').close(); showModeSelection(); });
   $('mode-title-button').addEventListener('click', returnToTitle);
   $('choose-classic').addEventListener('click', () => enterGame(false));
   $('choose-challenge').addEventListener('click', () => enterGame(true));
@@ -651,7 +657,7 @@
   $('help-button').addEventListener('click', showHelp);
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
   $('new-game-button').addEventListener('click', () => {
-    if (lock || anyDialog()) return;
+    if (lock || document.querySelector('dialog[open]:not(#options-dialog)')) return;
     cancelDrag();
     const cutLimit = state.challenge ? E.challengeStatus(state).stage.cuts : E.CUTS_PER_GAME;
     if (state.over || (state.moves === 0 && state.cutsLeft === cutLimit)) restart();
@@ -687,7 +693,9 @@
     const rect = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
   }));
-  // A help dialog can cover the delayed result; show it once help is dismissed.
-  $('rules-dialog').addEventListener('close', () => { if (state.over && !anyDialog()) showGameOver(); });
+  // Settings/help can cover a delayed result; reveal it after the last dialog closes.
+  ['rules-dialog', 'options-dialog'].forEach(id => $(id).addEventListener('close', () => {
+    if (state.over && !anyDialog()) showGameOver();
+  }));
   save(); render(); updateSound();
 })();
