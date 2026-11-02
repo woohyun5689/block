@@ -65,8 +65,8 @@
       classicState = state; write(SAVE_KEY, JSON.stringify(state)); write(BEST_KEY, String(best));
     }
     write(MODE_KEY, state.challenge ? 'challenge' : 'classic');
-    $('save-status').innerHTML = storageAvailable ? '<i></i>자동 저장' : '저장 사용 불가';
-    $('save-status').title = storageAvailable ? '이 브라우저에 클래식과 챌린지를 따로 저장해요.' : '브라우저 저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요.';
+    $('save-warning').hidden = storageAvailable;
+    $('save-warning').textContent = storageAvailable ? '' : '저장소를 사용할 수 없어 새로고침하면 기록이 사라질 수 있어요.';
   }
   function updateSound() {
     const b = $('sound-button');
@@ -141,13 +141,9 @@
     $('score').textContent = state.score.toLocaleString('ko-KR');
     $('best-score').textContent = (state.challenge ? progress[state.challenge.id]?.score || 0 : best).toLocaleString('ko-KR');
     $('best-label').textContent = state.challenge ? '클리어 최고점' : '최고 기록';
-    $('lines').innerHTML = `${state.lines}<span>줄</span>`; $('max-combo').innerHTML = `${state.maxCombo}<span>×</span>`;
-    $('combo-strip').classList.toggle('active', state.combo > 0);
-    $('combo-text').textContent = state.combo ? `콤보 ×${state.combo} · ${3 - state.misses}번 안에 한 줄 더!` : '한 줄을 채우면 콤보 시작!';
     $('combo-value').textContent = `×${state.combo}`;
     $('combo-badge').classList.toggle('active', state.combo > 0);
     $('combo-badge').setAttribute('aria-label', `현재 콤보 ${state.combo}`);
-    document.querySelectorAll('.combo-dots i').forEach((el, i) => el.classList.toggle('on', state.combo > 0 && i < 3 - state.misses));
     const cutButton = $('cut-button');
     $('cuts-left').textContent = state.cutsLeft;
     $('cuts-total').textContent = ` / ${state.challenge ? E.challengeStatus(state).stage.cuts : E.CUTS_PER_GAME}`;
@@ -160,9 +156,9 @@
   }
   function setHint(message, warning = false, temporary = false) {
     clearTimeout(hintTimer);
-    $('game-hint').replaceChildren();
-    const dot = document.createElement('span'); dot.className = 'hint-dot';
-    $('game-hint').append(dot, document.createTextNode(message)); $('game-hint').classList.toggle('warning', warning);
+    $('game-hint').textContent = message;
+    $('game-hint').hidden = !message;
+    $('game-hint').classList.toggle('warning', warning);
     if (temporary) hintTimer = setTimeout(defaultHint, 2400);
   }
   function defaultHint() {
@@ -171,18 +167,14 @@
     if (state.over) return setHint('놓을 공간이 없어요. 새 게임으로 다시 도전하세요.', true);
     if (cutPicking) return setHint('아래에서 자를 블록을 고르세요 · Esc로 취소');
     if (!E.hasMoves(state.board, state.tray)) return setHint('아직 끝이 아니에요! 블록을 잘라 공간에 맞춰보세요.', true);
-    if (selected !== null) return setHint('모양의 왼쪽 위가 올 칸을 누르세요 · Esc로 선택 취소');
-    setHint('블록을 선택한 뒤 원하는 칸을 눌러도 좋아요');
+    setHint('');
   }
   function renderChallenge() {
     const result = E.challengeStatus(state), active = !!result;
     document.body.classList.toggle('challenge-mode', active);
     $('challenge-panel').hidden = !active;
-    $('classic-mode').setAttribute('aria-pressed', String(!active));
-    $('challenge-mode').setAttribute('aria-pressed', String(active));
-    $('mode-name').textContent = active ? 'THE NEON CHALLENGE' : 'NEON GLASS ARCADE';
-    $('mode-detail').textContent = active ? '고정 퍼즐 · 시간 제한 없음' : '8 × 8 / 시간 제한 없음';
-    $('restart-label').textContent = active ? '다시 도전' : '새 게임';
+    $('new-game-button').setAttribute('aria-label', active ? '다시 도전' : '새 게임');
+    $('new-game-button').title = active ? '다시 도전' : '새 게임';
     if (!result) return;
     const { stage, goals, movesLeft } = result;
     $('stage-number').textContent = `CH ${String(stage.chapter).padStart(2, '0')} · STAGE ${String(stage.number).padStart(3, '0')} / ${E.CHALLENGES.length}`;
@@ -526,11 +518,6 @@
   function restart() {
     activate(state.challenge ? E.newChallenge(state.challenge.id) : E.newGame());
   }
-  function switchMode(challenge) {
-    if (lock || anyDialog() || challenge === !!state.challenge) return;
-    save();
-    activate(challenge ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState);
-  }
   function showStages() {
     if (lock || anyDialog()) return;
     cancelDrag(); selected = null; cutPicking = false; render();
@@ -668,8 +655,6 @@
       $('restart-dialog').showModal();
     }
   });
-  $('classic-mode').addEventListener('click', () => switchMode(false));
-  $('challenge-mode').addEventListener('click', () => switchMode(true));
   $('stage-select-button').addEventListener('click', showStages);
   $('chapter-prev').addEventListener('click', () => changeChapter(stagePage - 1));
   $('chapter-next').addEventListener('click', () => changeChapter(stagePage + 1));
@@ -697,6 +682,5 @@
   }));
   // A help dialog can cover the delayed result; show it once help is dismissed.
   $('rules-dialog').addEventListener('close', () => { if (state.over && !anyDialog()) showGameOver(); });
-  $('challenge-total').textContent = `${E.CHALLENGES.length} STAGES`;
   save(); render(); updateSound();
 })();

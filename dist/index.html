@@ -103,6 +103,7 @@
   <header class="site-header">
     <button class="brand" id="mode-home-button" aria-label="모드 선택으로 돌아가기" title="모드 선택으로 돌아가기"><svg><use href="#i-arrow"/></svg><span>모드 선택</span></button>
     <nav aria-label="게임 설정">
+      <button class="icon-button" id="new-game-button" aria-label="새 게임" title="새 게임"><svg><use href="#i-refresh"/></svg></button>
       <button class="icon-button" id="sound-button" aria-label="효과음 켜기" aria-pressed="false" title="효과음 켜기"><svg><use href="#i-muted"/></svg></button>
       <button class="help-button" id="help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg><span>플레이 방법</span></button>
     </nav>
@@ -110,8 +111,7 @@
 
   <main class="layout">
     <section class="game-section" aria-label="네온핏 게임">
-      <div class="mode-switch" role="group" aria-label="게임 모드"><button id="classic-mode" aria-pressed="true"><svg><use href="#i-spark"/></svg>클래식</button><button id="challenge-mode" aria-pressed="false"><svg><use href="#i-cup"/></svg>챌린지<span class="mode-new" id="challenge-total">200 STAGES</span></button></div>
-      <div class="mode-row"><span class="mode-badge"><i></i><span id="mode-name">NEON GLASS ARCADE</span></span><span id="mode-detail">8 × 8<span class="separator">/</span>시간 제한 없음</span></div>
+      <p class="save-warning" id="save-warning" role="status" hidden></p>
       <section class="challenge-panel" id="challenge-panel" aria-label="현재 챌린지" hidden>
         <div class="challenge-heading"><div><span class="eyebrow" id="stage-number">CH 01 · STAGE 001 / 200</span><h1 id="stage-title">첫 번째 불빛</h1></div><button class="stage-select-button" id="stage-select-button">스테이지 <svg><use href="#i-arrow"/></svg></button></div>
         <div class="challenge-mission"><div id="challenge-goals"></div><div class="moves-counter" id="moves-counter"><span>남은 배치</span><strong id="moves-left">5</strong><span id="moves-total">/ 5회</span></div></div>
@@ -130,19 +130,11 @@
         </div>
         <div class="tray-frame"><div class="tray-header"><span class="tray-label">다음 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><div class="tray" id="tray" aria-label="배치할 블록과 조각"></div></div>
         <button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><span class="cut-counter"><b id="cuts-left">3</b><span id="cuts-total"> / 3</span></span></button>
-        <div class="game-hint" id="game-hint"><span class="hint-dot"></span>블록을 선택한 뒤 원하는 칸을 눌러도 좋아요</div>
+        <div class="game-hint" id="game-hint" role="status" hidden></div>
       </div>
-      <div class="game-bottom"><p id="controls-note">드래그 또는 선택 후 클릭 <span>·</span> 1–9 / 방향키 / Enter / C 자르기</p><span class="save-status" id="save-status"><i></i>자동 저장</span></div>
+      <p class="sr-only" id="controls-note">블록을 끌어 놓거나 선택한 뒤 칸을 누르세요. 키보드: 1–9 블록 선택, 방향키 이동, Enter 배치, C 자르기, Esc 취소.</p>
     </section>
-
-    <aside class="sidebar" aria-label="플레이 기록">
-      <div class="session-panel">
-        <div class="session-stats"><div><span>지운 줄</span><strong id="lines">0<span>줄</span></strong></div><div><span>최고 콤보</span><strong id="max-combo">0<span>×</span></strong></div><button class="new-game-button" id="new-game-button"><svg><use href="#i-refresh"/></svg><span id="restart-label">새 게임</span></button></div>
-        <div class="combo-strip" id="combo-strip"><svg><use href="#i-bolt"/></svg><span id="combo-text">한 줄을 채우면 콤보 시작!</span><div class="combo-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
-      </div>
-    </aside>
   </main>
-  <footer><span>NEON FIT</span><span>한 번의 컷, 새로운 한 수.</span></footer>
   </div>
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
