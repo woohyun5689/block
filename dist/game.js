@@ -465,7 +465,16 @@
   });
   document.addEventListener('keydown', event => {
     if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (!modeScreen.hidden && event.key === 'Escape') { event.preventDefault(); returnToTitle(); return; }
+    if (!modeScreen.hidden) {
+      if (event.key === 'Escape') { event.preventDefault(); returnToTitle(); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        const choices = [$('choose-classic'), $('choose-challenge')], current = choices.indexOf(document.activeElement);
+        const next = current < 0 ? (event.key === 'ArrowDown' ? 0 : 1) : 1 - current;
+        choices[next].focus({ preventScroll: true });
+      }
+      return;
+    }
     if (gameScreen.hidden) return;
     if (event.key === 'Escape') {
       cleanDrag(); selected = null; hovered = null; keyboardMode = false; cutPicking = false; render(); board.removeAttribute('aria-activedescendant'); return;
@@ -610,12 +619,12 @@
   function renderModeSelection() {
     const stars = Object.values(progress).reduce((sum, record) => sum + record.stars, 0);
     $('classic-choice-record').textContent = `${best.toLocaleString('ko-KR')}점`;
-    $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? `진행 중 · ${classicState.score.toLocaleString('ko-KR')}점` : `레이저 컷 ${E.CUTS_PER_GAME}회 · 시간 제한 없음`;
-    $('classic-choice-action').textContent = classicState.over ? '플레이 결과 보기' : classicState.moves > 0 ? '이어서 플레이' : '플레이하기';
-    $('choice-stage-total').textContent = `${E.CHALLENGES.length} STAGES`;
+    $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? `진행 중 · ${classicState.score.toLocaleString('ko-KR')}점` : `레이저 컷 ${E.CUTS_PER_GAME}회`;
+    $('classic-choice-action').textContent = classicState.over ? '결과 보기' : classicState.moves > 0 ? '계속하기' : '시작';
+    $('choice-stage-total').textContent = `${E.CHALLENGES.length}개 스테이지`;
     $('challenge-choice-record').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length}`;
     $('challenge-choice-status').textContent = `★ ${stars} / ${E.CHALLENGES.length * 3} · ${E.CHAPTERS.length}개 챕터`;
-    $('challenge-choice-action').textContent = challengeState?.over ? '도전 결과 보기' : challengeState?.moves > 0 ? '이어서 도전' : '도전하기';
+    $('challenge-choice-action').textContent = challengeState?.over ? '결과 보기' : challengeState?.moves > 0 ? '이어하기' : '도전';
   }
   function showModeSelection() {
     if (anyDialog()) return;
