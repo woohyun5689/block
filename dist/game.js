@@ -1,0 +1,325 @@
+(() => {
+  'use strict';
+  const E = window.BlockEngine;
+  const $ = id => document.getElementById(id);
+  const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
+  const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
+  const colorNames = ['', '보라', '노랑', '초록', '코랄', '파랑', '라임'];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let storageAvailable = true;
+  const read = key => { try { return localStorage.getItem(key); } catch { storageAvailable = false; return null; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch { storageAvailable = false; } };
+  let best = Math.max(0, Number(read(BEST_KEY)) || 0);
+  if (!Number.isSafeInteger(best)) best = 0;
+  let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
+  let keyboardMode = false, drag = null, hovered = null, lock = false, ignoreClickUntil = 0;
+  let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
+  try {
+    const saved = JSON.parse(read(SAVE_KEY));
+    if (E.validState(saved)) { state = saved; state.over = !E.hasMoves(state.board, state.tray); }
+  } catch { /* An invalid or old save starts a fresh game. */ }
+  if (!state) state = E.newGame();
+  best = Math.max(best, state.score);
+  const cells = [];
+  for (let r = 0; r < E.SIZE; r++) {
+    const row = document.createElement('div');
+    row.className = 'grid-row'; row.setAttribute('role', 'row');
+    for (let c = 0; c < E.SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell'; cell.id = `cell-${r}-${c}`;
+      cell.setAttribute('role', 'gridcell'); cell.dataset.row = r; cell.dataset.col = c;
+      row.append(cell); cells.push(cell);
+    }
+    board.append(row);
+  }
+  const cellAt = (r, c) => cells[r * E.SIZE + c];
+  const announce = message => { $('announcer').textContent = message; };
+  const anyDialog = () => !!document.querySelector('dialog[open]');
+  function save() {
+    write(SAVE_KEY, JSON.stringify(state)); write(BEST_KEY, String(best));
+    $('save-status').innerHTML = storageAvailable ? '<i></i>자동 저장' : '저장 사용 불가';
+    $('save-status').title = storageAvailable ? '이 브라우저에 현재 게임과 최고 기록을 저장해요.' : '브라우저 저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요.';
+  }
+  function updateSound() {
+    const b = $('sound-button');
+    b.setAttribute('aria-pressed', String(sound));
+    b.setAttribute('aria-label', sound ? '효과음 끄기' : '효과음 켜기'); b.title = b.getAttribute('aria-label');
+    b.querySelector('use').setAttribute('href', sound ? '#i-volume' : '#i-muted');
+  }
+  function playTone(kind) {
+    if (!sound) return;
+    try {
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+      const notes = kind === 'clear' ? [523.25, 659.25, 783.99] : kind === 'over' ? [392, 329.63, 261.63] : [330];
+      notes.forEach((frequency, i) => {
+        const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+        const now = audioContext.currentTime + i * .08;
+        osc.type = 'sine'; osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(.065, now + .01);
+        gain.gain.exponentialRampToValueAtTime(.001, now + .2);
+        osc.connect(gain); gain.connect(audioContext.destination); osc.start(now); osc.stop(now + .22);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      });
+    } catch { /* Audio support is optional; gameplay remains available. */ }
+  }
+  function pieceElement(piece, unit) {
+    const shape = E.getShape(piece), el = document.createElement('div');
+    el.className = `piece color-${piece.color}`;
+    el.style.setProperty('--cols', shape.cols); el.style.setProperty('--rows', shape.rows);
+    if (unit) el.style.setProperty('--unit', `${unit}px`);
+    shape.cells.forEach(([r, c]) => {
+      const tile = document.createElement('span'); tile.className = 'piece-cell';
+      tile.style.gridRow = r + 1; tile.style.gridColumn = c + 1; el.append(tile);
+    });
+    return el;
+  }
+  function renderBoard() {
+    cells.forEach((cell, i) => {
+      const r = Math.floor(i / E.SIZE), c = i % E.SIZE, value = state.board[r][c];
+      cell.className = value ? `cell filled color-${value}` : 'cell';
+      cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열, ${value ? `${colorNames[value]} 블록` : '빈칸'}`);
+      cell.setAttribute('aria-selected', 'false');
+    });
+    $('board-welcome').classList.toggle('hidden', state.moves > 0 || selected !== null);
+  }
+  function renderTray() {
+    const activeSlot = document.activeElement?.dataset?.slot;
+    tray.replaceChildren();
+    state.tray.forEach((piece, i) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'tray-slot'; button.dataset.slot = i;
+      if (!piece) { button.disabled = true; button.classList.add('used'); button.setAttribute('aria-label', `${i + 1}번 블록 사용 완료`); }
+      else {
+        const shape = E.getShape(piece), fits = E.placements(state.board, piece).length > 0;
+        button.setAttribute('aria-label', `${i + 1}번 ${colorNames[piece.color]} 블록, ${shape.rows}행 ${shape.cols}열 모양 ${shape.cells.length}칸${fits ? '' : ', 현재 공간 부족'}`);
+        button.setAttribute('aria-pressed', String(selected === i));
+        button.classList.toggle('selected', selected === i); button.classList.toggle('unavailable', !fits);
+        button.disabled = state.over;
+        const number = document.createElement('span'); number.className = 'slot-number'; number.textContent = i + 1; number.setAttribute('aria-hidden', 'true');
+        button.append(number, pieceElement(piece));
+      }
+      tray.append(button);
+    });
+    if (activeSlot !== undefined) tray.querySelector(`[data-slot="${activeSlot}"]:not(:disabled)`)?.focus({ preventScroll: true });
+    const left = state.tray.filter(Boolean).length;
+    $('tray-count').textContent = left === 3 ? '3개를 모두 놓으면 새 블록이 나와요' : `${left}개 남았어요 · 모두 놓으면 다음 세트`;
+  }
+  function renderStats() {
+    $('score').textContent = state.score.toLocaleString('ko-KR'); $('best-score').textContent = best.toLocaleString('ko-KR');
+    $('lines').innerHTML = `${state.lines}<span>줄</span>`; $('max-combo').innerHTML = `${state.maxCombo}<span>×</span>`;
+    $('combo-strip').classList.toggle('active', state.combo > 0);
+    $('combo-text').textContent = state.combo ? `콤보 ×${state.combo} · ${3 - state.misses}번 안에 한 줄 더!` : '한 줄을 채우면 콤보 시작!';
+    document.querySelectorAll('.combo-dots i').forEach((el, i) => el.classList.toggle('on', state.combo > 0 && i < 3 - state.misses));
+  }
+  function setHint(message, warning = false, temporary = false) {
+    clearTimeout(hintTimer);
+    $('game-hint').replaceChildren();
+    const dot = document.createElement('span'); dot.className = 'hint-dot';
+    $('game-hint').append(dot, document.createTextNode(message)); $('game-hint').classList.toggle('warning', warning);
+    if (temporary) hintTimer = setTimeout(defaultHint, 2400);
+  }
+  function defaultHint() {
+    if (state.over) return setHint('놓을 공간이 없어요. 새 게임으로 다시 도전하세요.', true);
+    if (selected !== null) return setHint('모양의 왼쪽 위가 올 칸을 누르세요 · Esc로 선택 취소');
+    setHint('블록을 선택한 뒤 원하는 칸을 눌러도 좋아요');
+  }
+  function render() { renderBoard(); renderTray(); renderStats(); defaultHint(); }
+  function selectSlot(slot, keyboard = false) {
+    if (lock || state.over || !state.tray[slot] || anyDialog()) return false;
+    selected = slot; keyboardMode = keyboard; hovered = null;
+    renderBoard(); renderTray(); defaultHint();
+    const available = E.placements(state.board, state.tray[slot]);
+    if (!available.length) setHint('지금은 놓을 공간이 없어요. 다른 블록으로 줄을 비워보세요.', true);
+    if (keyboard) {
+      const [r, c] = available[0] || [0, 0]; cursor = { row: r, col: c };
+      board.focus({ preventScroll: true }); showPreview(r, c);
+    }
+    announce(`${slot + 1}번 블록 선택. ${available.length ? '보드에 배치하세요.' : '현재 놓을 공간이 없습니다.'}`);
+    return true;
+  }
+  function clearPreview() {
+    renderBoard(); hovered = null; board.removeAttribute('aria-activedescendant');
+  }
+  function showPreview(row, col) {
+    if (selected === null || !state.tray[selected]) return;
+    if (hovered && hovered.row === row && hovered.col === col) return;
+    renderBoard(); hovered = { row, col };
+    const piece = state.tray[selected], shape = E.getShape(piece);
+    const valid = E.canPlace(state.board, piece, row, col);
+    shape.cells.forEach(([r, c]) => {
+      if (r + row < 0 || r + row >= 8 || c + col < 0 || c + col >= 8) return;
+      const cell = cellAt(r + row, c + col);
+      if (!state.board[r + row][c + col]) cell.classList.add(`color-${piece.color}`);
+      cell.classList.add(valid ? 'preview' : 'invalid'); cell.setAttribute('aria-selected', 'true');
+    });
+    if (valid) E.preview(state.board, piece, row, col).cells.forEach(([r, c]) => cellAt(r, c).classList.add('will-clear'));
+    if (keyboardMode && row >= 0 && row < 8 && col >= 0 && col < 8) {
+      cellAt(row, col).classList.add('keyboard-target'); board.setAttribute('aria-activedescendant', `cell-${row}-${col}`);
+    }
+  }
+  function celebrate(result) {
+    const effects = $('effects'); effects.replaceChildren();
+    if (reduceMotion) return;
+    const bounds = effects.getBoundingClientRect();
+    result.cleared.cells.forEach(([r, c], i) => {
+      const rect = cellAt(r, c).getBoundingClientRect(), el = document.createElement('span');
+      el.className = `effect-cell color-${result.oldBoard[r][c] || result.color}`;
+      Object.assign(el.style, { left: `${rect.left - bounds.left}px`, top: `${rect.top - bounds.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, animationDelay: `${i * .009}s` });
+      el.addEventListener('animationend', () => el.remove(), { once: true }); effects.append(el);
+    });
+    const label = document.createElement('div'); label.className = 'celebration';
+    const main = document.createElement('div'), small = document.createElement('small');
+    main.textContent = result.allClear ? 'ALL CLEAR!' : result.cleared.count > 1 ? `${result.cleared.count} LINES!` : state.combo > 1 ? `COMBO ×${state.combo}` : 'NICE!';
+    small.textContent = `+${result.gained.toLocaleString('ko-KR')}`; label.append(main, small); effects.append(label);
+    label.addEventListener('animationend', () => label.remove(), { once: true });
+  }
+  function commit(row, col) {
+    if (selected === null || lock || state.over || anyDialog()) return false;
+    const result = E.place(state, selected, row, col);
+    if (!result) {
+      setHint('이곳에는 놓을 수 없어요. 빈 공간을 찾아보세요.', true, true);
+      board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
+      announce('여기에는 놓을 수 없습니다. 다른 위치를 선택하세요.'); return false;
+    }
+    result.oldBoard = state.board;
+    state = result.state; best = Math.max(best, state.score); selected = null; hovered = null;
+    render(); save(); board.removeAttribute('aria-activedescendant');
+    result.placed.forEach(([r, c]) => { if (state.board[r][c]) cellAt(r, c).classList.add('just-placed'); });
+    const gain = $('score-gain'); clearTimeout(gainTimer); gain.textContent = `+${result.gained.toLocaleString('ko-KR')}`;
+    gain.classList.remove('pop'); void gain.offsetWidth; gain.classList.add('pop');
+    gainTimer = setTimeout(() => gain.classList.remove('pop'), 1150);
+    if (result.cleared.count) {
+      lock = true; celebrate(result); playTone('clear');
+      setHint(result.allClear ? '완벽해요! 보드를 전부 비워서 +300점' : `${result.cleared.count}줄 클리어! 콤보 ×${state.combo}`, false, true);
+      clearTimeout(unlockTimer); unlockTimer = setTimeout(() => { lock = false; }, reduceMotion ? 0 : 420);
+    } else playTone('place');
+    announce(`${result.gained}점 획득. 현재 ${state.score}점.${result.cleared.count ? ` ${result.cleared.count}줄 제거, 콤보 ${state.combo}.` : ''}${state.over ? ' 게임 종료.' : ''}`);
+    if (state.over) { clearTimeout(endTimer); endTimer = setTimeout(showGameOver, result.cleared.count ? 850 : 330); }
+    return true;
+  }
+  function geometry() {
+    const rect = board.getBoundingClientRect(), first = cellAt(0, 0).getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(board).gap) || 0;
+    return { rect, unit: first.width, step: first.width + gap, gap };
+  }
+  function pointerCell(event) {
+    const { rect, step } = geometry();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return null;
+    return { row: Math.min(7, Math.floor((event.clientY - rect.top) / step)), col: Math.min(7, Math.floor((event.clientX - rect.left) / step)) };
+  }
+  function updateDrag(event) {
+    const piece = state.tray[selected]; if (!piece || !drag) return;
+    const shape = E.getShape(piece), { rect, unit, step, gap } = geometry();
+    if (!ghost.firstChild) ghost.append(pieceElement(piece, unit));
+    const width = shape.cols * step - gap, height = shape.rows * step - gap;
+    const left = event.clientX - width / 2, top = event.clientY - height / 2 - (drag.touch ? 66 : 12);
+    ghost.style.transform = `translate(${left}px, ${top}px)`; ghost.classList.add('visible');
+    drag.candidate = { row: Math.round((top - rect.top) / step), col: Math.round((left - rect.left) / step) };
+    showPreview(drag.candidate.row, drag.candidate.col);
+  }
+  function cleanDrag() {
+    if (drag && tray.hasPointerCapture?.(drag.id)) tray.releasePointerCapture(drag.id);
+    drag = null; ghost.classList.remove('visible'); ghost.replaceChildren();
+    tray.querySelector('.dragging')?.classList.remove('dragging');
+  }
+  tray.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || drag || anyDialog()) return;
+    const button = event.target.closest('[data-slot]');
+    if (!button || button.disabled) return;
+    const slot = Number(button.dataset.slot);
+    if (!selectSlot(slot)) return;
+    event.preventDefault();
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null };
+    tray.setPointerCapture(event.pointerId);
+  });
+  window.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+    event.preventDefault(); drag.moved = true; keyboardMode = false;
+    tray.querySelector(`[data-slot="${selected}"]`)?.classList.add('dragging'); updateDrag(event);
+  }, { passive: false });
+  window.addEventListener('pointerup', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const wasMoved = drag.moved, candidate = drag.candidate;
+    cleanDrag(); if (wasMoved) ignoreClickUntil = performance.now() + 180;
+    if (wasMoved && candidate) {
+      const success = commit(candidate.row, candidate.col);
+      if (!success) clearPreview();
+    }
+  });
+  function cancelDrag() { cleanDrag(); clearPreview(); }
+  window.addEventListener('pointercancel', cancelDrag);
+  window.addEventListener('blur', cancelDrag);
+  window.addEventListener('resize', cancelDrag);
+  tray.addEventListener('click', event => {
+    if (event.detail !== 0) return;
+    const button = event.target.closest('[data-slot]');
+    if (button && !button.disabled) selectSlot(Number(button.dataset.slot), true);
+  });
+  board.addEventListener('pointermove', event => {
+    if (drag || selected === null || state.over || event.pointerType === 'touch') return;
+    keyboardMode = false; const target = pointerCell(event);
+    if (target) showPreview(target.row, target.col);
+  });
+  board.addEventListener('pointerleave', () => { if (!drag && !keyboardMode) clearPreview(); });
+  board.addEventListener('click', event => {
+    if (performance.now() < ignoreClickUntil || drag || lock || anyDialog()) return;
+    if (selected === null) { setHint('아래 블록을 먼저 선택해 주세요.', false, true); return; }
+    keyboardMode = false; const target = pointerCell(event);
+    if (target) commit(target.row, target.col);
+  });
+  document.addEventListener('keydown', event => {
+    if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') {
+      cleanDrag(); selected = null; hovered = null; keyboardMode = false; render(); board.removeAttribute('aria-activedescendant'); return;
+    }
+    if (event.key === 'Tab' && selected !== null) {
+      cleanDrag(); selected = null; hovered = null; keyboardMode = false; renderBoard(); renderTray(); defaultHint(); return;
+    }
+    if (lock || state.over || drag) return;
+    if (/^[123]$/.test(event.key)) { event.preventDefault(); selectSlot(Number(event.key) - 1, true); return; }
+    if (selected === null) return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault(); keyboardMode = true;
+      const shape = E.getShape(state.tray[selected]);
+      if (event.key === 'ArrowUp') cursor.row--;
+      if (event.key === 'ArrowDown') cursor.row++;
+      if (event.key === 'ArrowLeft') cursor.col--;
+      if (event.key === 'ArrowRight') cursor.col++;
+      cursor.row = Math.max(0, Math.min(8 - shape.rows, cursor.row)); cursor.col = Math.max(0, Math.min(8 - shape.cols, cursor.col));
+      board.focus({ preventScroll: true }); showPreview(cursor.row, cursor.col);
+      announce(`${cursor.row + 1}행 ${cursor.col + 1}열, ${E.canPlace(state.board, state.tray[selected], cursor.row, cursor.col) ? '배치 가능' : '배치 불가'}`);
+    } else if ((event.key === 'Enter' || event.key === ' ') && document.activeElement === board) {
+      event.preventDefault(); commit(cursor.row, cursor.col);
+    }
+  });
+  function showGameOver() {
+    if (!state.over) return;
+    $('final-score').textContent = state.score.toLocaleString('ko-KR'); $('final-lines').textContent = state.lines;
+    $('final-combo').textContent = `${state.maxCombo}×`;
+    $('record-message').textContent = state.score > initialBest ? '새로운 최고 기록이에요!' : `최고 기록 ${best.toLocaleString('ko-KR')}`;
+    if (!anyDialog()) { $('gameover-dialog').showModal(); playTone('over'); }
+  }
+  function restart() {
+    clearTimeout(endTimer); clearTimeout(unlockTimer); clearTimeout(hintTimer); clearTimeout(gainTimer);
+    cleanDrag(); document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+    state = E.newGame(); initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false;
+    $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
+    board.removeAttribute('aria-activedescendant'); render(); save(); announce('새 게임을 시작했습니다. 블록을 선택하세요.');
+  }
+  $('help-button').addEventListener('click', () => { cancelDrag(); $('rules-dialog').showModal(); });
+  $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
+  $('new-game-button').addEventListener('click', () => {
+    cancelDrag();
+    if (state.over || state.moves === 0) restart(); else $('restart-dialog').showModal();
+  });
+  $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
+  document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
+    const rect = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+  }));
+  render(); updateSound(); save();
+  if (state.over) endTimer = setTimeout(showGameOver, 150);
+})();

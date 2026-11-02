@@ -1,0 +1,11 @@
+{
+  "name": "block-blaster",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A dependency-free HTML5 block puzzle with Korean UI.",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/engine.test.cjs",
+    "check": "node --check dist/engine.js && node --check dist/game.js"
+  }
+}

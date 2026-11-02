@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const source = path.join(__dirname, 'dist');
+const read = name => fs.readFileSync(path.join(source, name), 'utf8');
+const destination = path.resolve(process.argv[2] || path.join(__dirname, '..', 'block-blaster.html'));
+let html = read('index.html');
+html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${read('style.css')}\n</style>`);
+html = html.replace(/\s*<script src="(?:engine|game)\.js" defer><\/script>/g, '');
+html = html.replace('href="icon.svg"', () => `href="data:image/svg+xml,${encodeURIComponent(read('icon.svg'))}"`);
+html = html.replace('</body>', () => `<script>\n${read('engine.js')}\n</script>\n<script>\n${read('game.js')}\n</script>\n</body>`);
+fs.writeFileSync(destination, html, 'utf8');
+console.log(`Standalone HTML: ${destination}`);
