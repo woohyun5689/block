@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
-  const colorNames = ['', '보라', '노랑', '초록', '코랄', '파랑', '라임'];
+  const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let storageAvailable = true;
   const read = key => { try { return localStorage.getItem(key); } catch { storageAvailable = false; return null; } };
@@ -13,7 +13,7 @@
   if (!Number.isSafeInteger(best)) best = 0;
   let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
   let keyboardMode = false, drag = null, hovered = null, lock = false, ignoreClickUntil = 0;
-  let cutPicking = false, cutEdit = null;
+  let cutPicking = false, cutEdit = null, pendingCut = null, cutAnimationTimer;
   let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
   try {
     const saved = JSON.parse(read(SAVE_KEY));
@@ -115,6 +115,9 @@
     $('lines').innerHTML = `${state.lines}<span>줄</span>`; $('max-combo').innerHTML = `${state.maxCombo}<span>×</span>`;
     $('combo-strip').classList.toggle('active', state.combo > 0);
     $('combo-text').textContent = state.combo ? `콤보 ×${state.combo} · ${3 - state.misses}번 안에 한 줄 더!` : '한 줄을 채우면 콤보 시작!';
+    $('combo-value').textContent = `×${state.combo}`;
+    $('combo-badge').classList.toggle('active', state.combo > 0);
+    $('combo-badge').setAttribute('aria-label', `현재 콤보 ${state.combo}`);
     document.querySelectorAll('.combo-dots i').forEach((el, i) => el.classList.toggle('on', state.combo > 0 && i < 3 - state.misses));
     const cutButton = $('cut-button');
     $('cuts-left').textContent = state.cutsLeft;
@@ -185,6 +188,7 @@
       const sizes = pieces.map(part => E.getShape(part).cells.length);
       const label = `${at}${unit}과 ${at + 1}${unit} 사이 연결선: ${sizes[0]}칸과 ${sizes[1]}칸으로 나누기`;
       seam.setAttribute('aria-label', label); seam.title = label;
+      const spark = document.createElement('span'); spark.className = 'laser-spark'; spark.setAttribute('aria-hidden', 'true'); seam.append(spark);
       seam.addEventListener('click', () => previewCut(axis, at)); grid.append(seam);
     });
     $('cut-preview').innerHTML = '<p>블록 사이의 점선을 선택하세요.</p>';
@@ -194,7 +198,7 @@
     $('confirm-cut').disabled = true; $('cut-dialog').showModal();
   }
   function previewCut(axis, at) {
-    if (!cutEdit) return;
+    if (!cutEdit || pendingCut) return;
     const pieces = E.splitPiece(state.tray[cutEdit.slot], axis, at);
     if (!pieces) return;
     cutEdit.axis = axis; cutEdit.at = at;
@@ -224,11 +228,26 @@
     announce(`${pieces.map(piece => E.getShape(piece).cells.length + '칸').join(', ')} 블록으로 나뉩니다. 확정하면 컷 한 번을 사용합니다.`);
   }
   function confirmCut() {
-    if (!cutEdit || cutEdit.axis === null) return;
+    if (!cutEdit || cutEdit.axis === null || pendingCut) return;
     const result = E.cut(state, cutEdit.slot, cutEdit.axis, cutEdit.at);
     if (!result) return;
+    pendingCut = result; lock = true;
+    $('cut-dialog').classList.add('laser-firing');
+    $('confirm-cut').disabled = true;
+    $('cut-grid').querySelectorAll('button').forEach(button => { button.disabled = true; });
+    playTone('cut');
+    if (reduceMotion) finishCut();
+    else cutAnimationTimer = setTimeout(finishCut, 540);
+  }
+  function finishCut() {
+    if (!pendingCut) return;
+    const result = pendingCut; pendingCut = null;
+    clearTimeout(cutAnimationTimer);
+    $('cut-dialog').classList.remove('laser-firing');
     state = result.state; selected = null; hovered = null; cutPicking = false;
-    $('cut-dialog').close(); cutEdit = null; render(); save(); playTone('cut');
+    cutEdit = null; lock = false;
+    $('cut-dialog').close(); render(); save();
+    tray.classList.remove('cut-complete'); void tray.offsetWidth; tray.classList.add('cut-complete');
     if (!state.over) setHint('두 조각으로 나눴어요! 각 조각을 따로 놓아보세요.', false, true);
     announce(`${result.pieces.length}조각으로 잘랐습니다. 남은 컷 ${state.cutsLeft}회.`);
     tray.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -258,6 +277,17 @@
     const effects = $('effects'); effects.replaceChildren();
     if (reduceMotion) return;
     const bounds = effects.getBoundingClientRect();
+    [['rows', true], ['cols', false]].forEach(([axis, horizontal]) => {
+      result.cleared[axis].forEach(index => {
+        const first = cellAt(horizontal ? index : 0, horizontal ? 0 : index).getBoundingClientRect();
+        const last = cellAt(horizontal ? index : E.SIZE - 1, horizontal ? E.SIZE - 1 : index).getBoundingClientRect();
+        const beam = document.createElement('span'); beam.className = 'clear-sweep';
+        Object.assign(beam.style, horizontal
+          ? { left: `${first.left - bounds.left}px`, top: `${first.top - bounds.top + first.height / 2}px`, width: `${last.right - first.left}px`, height: '2px' }
+          : { left: `${first.left - bounds.left + first.width / 2}px`, top: `${first.top - bounds.top}px`, width: '2px', height: `${last.bottom - first.top}px` });
+        beam.addEventListener('animationend', () => beam.remove(), { once: true }); effects.append(beam);
+      });
+    });
     result.cleared.cells.forEach(([r, c], i) => {
       const rect = cellAt(r, c).getBoundingClientRect(), el = document.createElement('span');
       el.className = `effect-cell color-${result.oldBoard[r][c] || result.color}`;
@@ -421,7 +451,10 @@
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
   $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);
-  $('cut-dialog').addEventListener('close', () => { if (cutEdit) { cutEdit = null; selected = null; hovered = null; render(); } });
+  $('cut-dialog').addEventListener('close', () => {
+    if (pendingCut) finishCut();
+    else if (cutEdit) { cutEdit = null; selected = null; hovered = null; render(); }
+  });
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
     const rect = dialog.getBoundingClientRect();

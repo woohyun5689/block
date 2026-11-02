@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f4f0">
+  <meta name="theme-color" content="#080d21">
   <meta name="description" content="블록 사이의 연결선을 잘라 두 조각으로 나누세요. 잘린 조각을 따로 배치하는 8×8 컷 & 핏 퍼즐, 블럭 블라스터.">
-  <title>블럭 블라스터 — 컷 & 핏</title>
+  <title>블럭 블라스터 — 네온 글라스 아케이드</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="engine.js" defer></script>
@@ -22,11 +22,10 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></symbol>
-    <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.2 8.2 12 12M8.2 15.8 20.2 3.8M14 12l-3-3"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><path d="M12 2v6m0 8v6M2 12h6m8 0h6m-10-5 2 3 3 2-3 2-2 3-2-3-3-2 3-2Z"/></symbol>
   </defs></svg>
   <header class="site-header">
-    <a class="brand" href="./" aria-label="블럭 블라스터 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>BLOCK<span class="brand-light">BLASTER</span></span></a>
-    <span class="header-note">한 번의 컷, 새로운 한 수.</span>
+    <a class="brand" href="./" aria-label="블럭 블라스터 홈"><span class="brand-title"><span>블럭</span> <span>블라스터</span></span><span class="brand-subtitle">CUT & FIT</span></a>
     <nav aria-label="게임 설정">
       <button class="icon-button" id="sound-button" aria-label="효과음 켜기" aria-pressed="false" title="효과음 켜기"><svg><use href="#i-muted"/></svg></button>
       <button class="help-button" id="help-button" aria-label="플레이 방법"><svg><use href="#i-help"/></svg><span>플레이 방법</span></button>
@@ -35,41 +34,33 @@
 
   <main class="layout">
     <section class="game-section" aria-label="블럭 블라스터 게임">
-      <div class="mode-row"><span class="mode-badge"><svg><use href="#i-cut"/></svg>컷 & 핏</span><span>8 × 8<span class="separator">/</span>시간 제한 없음</span></div>
+      <div class="mode-row"><span class="mode-badge"><i></i>NEON GLASS ARCADE</span><span>8 × 8<span class="separator">/</span>시간 제한 없음</span></div>
       <div class="game-card">
         <div class="scoreboard">
-          <div><span class="stat-label">현재 점수</span><div class="score-line"><strong id="score">0</strong><span id="score-gain" aria-hidden="true"></span></div></div>
+          <div class="score-stat"><span class="stat-label">점수</span><div class="score-line"><strong id="score">0</strong><span id="score-gain" aria-hidden="true"></span></div></div>
           <div class="best-score"><span class="stat-label"><svg><use href="#i-cup"/></svg>최고 기록</span><strong id="best-score">0</strong></div>
+          <div class="combo-badge" id="combo-badge" aria-label="현재 콤보 0"><svg><use href="#i-bolt"/></svg><span>COMBO<strong id="combo-value">×0</strong></span></div>
         </div>
         <div class="board-wrap">
           <div id="board" role="grid" aria-label="8행 8열 게임판. 블록을 선택하고 방향키로 이동한 뒤 Enter로 배치하세요." aria-describedby="controls-note" tabindex="0"></div>
-          <div class="board-welcome" id="board-welcome" aria-hidden="true"><span class="welcome-spark">✳</span><strong>첫 블록을 놓아볼까요?</strong><span>아래 블록을 끌어다 놓으세요</span></div>
+          <div class="board-welcome" id="board-welcome" aria-hidden="true"><span class="welcome-spark"><svg><use href="#i-spark"/></svg></span><strong>빛을 쌓아, 한 줄을 완성하세요.</strong><span>아래 블록을 끌어다 놓으면 시작!</span></div>
           <div id="effects" aria-hidden="true"></div>
         </div>
-        <div class="tray-header"><div class="tray-copy"><span>선택 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><b id="cuts-left">3</b></button></div>
-        <div class="tray" id="tray" aria-label="배치할 블록과 조각"></div>
+        <div class="tray-frame"><div class="tray-header"><span class="tray-label">다음 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><div class="tray" id="tray" aria-label="배치할 블록과 조각"></div></div>
+        <button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><span class="cut-counter"><b id="cuts-left">3</b><span> / 3</span></span></button>
         <div class="game-hint" id="game-hint"><span class="hint-dot"></span>블록을 선택한 뒤 원하는 칸을 눌러도 좋아요</div>
       </div>
       <div class="game-bottom"><p id="controls-note">드래그 또는 선택 후 클릭 <span>·</span> 1–9 / 방향키 / Enter / C 자르기</p><span class="save-status" id="save-status"><i></i>자동 저장</span></div>
     </section>
 
-    <aside class="sidebar">
-      <div class="intro"><div class="eyebrow">A LITTLE CUT. A NEW POSSIBILITY.</div><h1>모양을 바꾸면,<br>다음 수가 <span>보여요.</span></h1><p>안 맞는 블록도, 한 번의 컷으로.<br>잘라서 맞추는 나만의 한 수를 찾아보세요.</p></div>
+    <aside class="sidebar" aria-label="플레이 기록">
       <div class="session-panel">
-        <div class="panel-heading"><h2>이번 플레이</h2><span class="live-dot"></span></div>
-        <div class="session-stats"><div><span>지운 줄</span><strong id="lines">0<span>줄</span></strong></div><div><span>최고 콤보</span><strong id="max-combo">0<span>×</span></strong></div></div>
+        <div class="session-stats"><div><span>지운 줄</span><strong id="lines">0<span>줄</span></strong></div><div><span>최고 콤보</span><strong id="max-combo">0<span>×</span></strong></div><button class="new-game-button" id="new-game-button"><svg><use href="#i-refresh"/></svg>새 게임</button></div>
         <div class="combo-strip" id="combo-strip"><svg><use href="#i-bolt"/></svg><span id="combo-text">한 줄을 채우면 콤보 시작!</span><div class="combo-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
       </div>
-      <div class="howto-panel">
-        <h2>이렇게 즐겨요</h2>
-        <ol><li><span class="step-number">01</span><div><strong>한 줄을 채워서 비우기</strong><p>가로도 세로도, 꽉 채우면 팡!</p></div></li><li><span class="step-number cut-step">02</span><div><strong>블록 사이 연결선 자르기</strong><p>한 판에 3번. 점선 위치를 고르세요.</p></div></li><li><span class="step-number">03</span><div><strong>두 조각을 각각 놓기</strong><p>5칸을 2칸 + 3칸으로, 딱 맞게.</p></div></li></ol>
-        <div class="cut-demo" aria-label="5칸 막대의 연결선을 자르면 2칸과 3칸으로 나뉩니다"><span class="demo-stick"><i></i><i></i><i class="demo-seam-gap"></i><i></i><i></i></span><svg><use href="#i-cut"/></svg><span class="demo-stick"><i></i><i></i></span><span class="demo-stick"><i></i><i></i><i></i></span></div>
-      </div>
-      <button class="new-game-button" id="new-game-button"><svg><use href="#i-refresh"/></svg>새 게임 시작<svg class="end-arrow"><use href="#i-arrow"/></svg></button>
-      <p class="little-tip"><span>컷의 묘미</span>자르는 위치에 따라 1+4칸, 2+3칸.<br>빈 공간에 맞춰 두 조각으로 나누세요.</p>
     </aside>
   </main>
-  <footer><span>BLOCK BLASTER</span><span>잘라서 맞추는 즐거움.</span><span>CUT & FIT EDITION</span></footer>
+  <footer><span>NEON GLASS ARCADE</span><span>한 번의 컷, 새로운 한 수.</span></footer>
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
 
@@ -78,7 +69,7 @@
     <details class="score-rules"><summary>이 버전의 점수와 콤보</summary><p>배치한 칸당 <b>10점</b> + <b>100 × 동시에 지운 줄 수² × 현재 콤보</b>. 보드를 전부 비우면 <b>300점</b>을 더 받아요.</p><p>줄을 지울 때마다 콤보가 1씩 증가해요. 줄을 지우지 않고 3번 연속 배치하면 콤보가 초기화돼요. 시간 제한은 없어요.</p><p>Block Blast의 핵심 규칙을 참고한 독립 구현입니다. 점수와 블록 생성 방식은 이 버전의 자체 규칙이에요. <a href="https://play.google.com/store/apps/details?id=com.block.juggle&hl=ko" target="_blank" rel="noopener noreferrer">공식 게임 설명 ↗</a></p></details>
     <p class="keyboard-help">키보드: <kbd>1–9</kbd> 블록 선택 · <kbd>방향키</kbd> 이동 · <kbd>Enter</kbd> 배치 · <kbd>C</kbd> 자르기 · <kbd>Esc</kbd> 취소. 자르기 창의 연결선과 10번 이후 블록은 <kbd>Tab</kbd>과 <kbd>Enter</kbd>로 선택할 수 있어요.</p><button class="primary-button close-dialog">좋아요, 시작할게요 <svg><use href="#i-arrow"/></svg></button>
   </dialog>
-  <dialog id="cut-dialog" aria-labelledby="cut-title"><div class="dialog-top"><span class="eyebrow">CUT & FIT</span><button class="icon-button close-dialog" aria-label="자르기 취소"><svg><use href="#i-close"/></svg></button></div><h2 id="cut-title">어느 연결선을 자를까요?</h2><p class="dialog-lead">블록 사이의 점선이나 동그란 손잡이를 누르세요.<br>선택한 연결선을 따라 두 조각으로 나뉘어요.</p><div class="cut-editor"><div id="cut-grid" role="group" aria-label="자를 연결선 선택"></div></div><div class="cut-result-heading"><span>자른 뒤의 두 조각</span><span id="cut-piece-count">미리보기</span></div><div id="cut-preview" aria-live="polite"><p>연결선을 눌러 결과를 확인하세요.</p></div><p class="cut-cost" id="cut-cost">확정할 때만 컷 1회를 사용해요.</p><div class="dialog-actions"><button class="secondary-button close-dialog">취소</button><button class="primary-button" id="confirm-cut" disabled><svg><use href="#i-cut"/></svg>자르기 · 1회</button></div></dialog>
+  <dialog id="cut-dialog" aria-labelledby="cut-title"><div class="dialog-top"><span class="eyebrow">LASER CUT</span><button class="icon-button close-dialog" aria-label="자르기 취소"><svg><use href="#i-close"/></svg></button></div><h2 id="cut-title">레이저 컷</h2><p class="dialog-lead">자르고 싶은 연결선을 누르세요.<br>두 조각의 모양을 미리 볼 수 있어요.</p><div class="cut-editor"><span class="editor-label" aria-hidden="true">CUT & FIT</span><div id="cut-grid" role="group" aria-label="자를 연결선 선택"></div></div><div class="cut-result-heading"><span>자른 뒤의 두 조각</span><span id="cut-piece-count">미리보기</span></div><div id="cut-preview" aria-live="polite"><p>연결선을 눌러 결과를 확인하세요.</p></div><p class="cut-cost" id="cut-cost">확정할 때만 컷 1회를 사용해요.</p><div class="dialog-actions"><button class="secondary-button close-dialog">취소</button><button class="primary-button" id="confirm-cut" disabled><svg><use href="#i-cut"/></svg>레이저 컷 · 1회</button></div></dialog>
   <dialog id="restart-dialog" aria-labelledby="restart-title"><div class="dialog-symbol"><svg><use href="#i-refresh"/></svg></div><h2 id="restart-title">새롭게 시작할까요?</h2><p class="dialog-lead">현재 플레이는 초기화되고,<br>최고 기록은 그대로 남아요.</p><div class="dialog-actions"><button class="secondary-button close-dialog">계속 플레이</button><button class="primary-button" id="confirm-restart">새 게임 시작</button></div></dialog>
   <dialog id="gameover-dialog" aria-labelledby="gameover-title"><div class="dialog-top"><span class="eyebrow">NICE PLAY!</span><button class="icon-button close-dialog" aria-label="결과 닫기"><svg><use href="#i-close"/></svg></button></div><div class="dialog-symbol trophy"><svg><use href="#i-cup"/></svg></div><h2 id="gameover-title">멋진 한 판이었어요!</h2><p class="dialog-lead">남은 블록을 놓을 공간이 없어요.<br>다음엔 더 높은 기록에 도전해 볼까요?</p><div class="final-score"><span>이번 점수</span><strong id="final-score">0</strong><span id="record-message"></span></div><div class="final-stats"><span>지운 줄 <b id="final-lines">0</b></span><span>최고 콤보 <b id="final-combo">0×</b></span></div><button class="primary-button" id="play-again">한 판 더 하기 <svg><use href="#i-arrow"/></svg></button></dialog>
 </body>
