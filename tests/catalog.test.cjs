@@ -8,7 +8,7 @@ test('catalog contains exactly 200 stable IDs and ten complete chapters', () => 
   assert.equal(new Set(E.CHALLENGES.map(stage => stage.id)).size, 200);
   assert.equal(new Set(E.CHALLENGES.map(stage => stage.rows.join('/'))).size, 200);
   assert.equal(E.CHAPTERS.length, 10); assert.equal(E.CHAPTER_SIZE, 20);
-  assert.equal(Object.keys(solutions).length, 194);
+  assert.equal(Object.keys(solutions).length, 200);
   for (const [index, chapter] of E.CHAPTERS.entries()) {
     const stages = E.CHALLENGES.filter(stage => stage.chapter === chapter.id);
     assert.equal(stages.length, 20);
@@ -24,7 +24,7 @@ test('catalog contains exactly 200 stable IDs and ten complete chapters', () => 
 
 test('all added puzzles win with three stars through real placements and cuts', () => {
   const coverage = { cuts: new Set(), goals: new Set(), shapes: new Set(), trays: 0 };
-  for (const stage of E.CHALLENGES.slice(6)) {
+  for (const stage of E.CHALLENGES) {
     let state = E.newChallenge(stage.id);
     assert.ok(E.validState(state), stage.id); assert.equal(state.over, false, stage.id);
     assert.deepEqual(state, E.newChallenge(stage.id));
@@ -70,7 +70,7 @@ test('old six-stage progress unlocks stage 7 and chapter boundaries advance one 
 
 test('late-stage saves enforce their individual move and cut budgets', () => {
   const stage = E.CHALLENGES.at(-1), state = E.newChallenge(stage.id);
-  assert.equal(state.cutsLeft, 3);
+  assert.equal(state.cutsLeft, 2);
   const nearEnd = { ...state, moves: stage.moves - 1 };
   const pieceSlot = nearEnd.tray.findIndex(piece => E.placements(nearEnd.board, piece).length > 0);
   const [row, col] = E.placements(nearEnd.board, nearEnd.tray[pieceSlot])[0];

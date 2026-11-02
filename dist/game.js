@@ -17,7 +17,7 @@
   E.CHALLENGES.forEach(stage => {
     const record = savedProgress?.[stage.id];
     if (record && Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 3 &&
-      Number.isInteger(record.moves) && record.moves > 0 && record.moves <= stage.moves &&
+      Number.isSafeInteger(record.moves) && record.moves > 0 &&
       Number.isSafeInteger(record.score) && record.score >= 0) progress[stage.id] = record;
   });
   function unlockedStage() {
@@ -32,7 +32,9 @@
   let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
   let classicState = E.restore(readJSON(SAVE_KEY));
   if (!classicState || classicState.challenge) classicState = E.newGame();
-  let challengeState = E.restore(readJSON(CHALLENGE_KEY));
+  const savedChallenge = readJSON(CHALLENGE_KEY);
+  let challengeState = E.restore(savedChallenge);
+  const challengeUpdated = !!challengeState && savedChallenge?.challenge?.revision !== challengeState.challenge?.revision;
   if (!challengeState?.challenge || E.CHALLENGES.findIndex(stage => stage.id === challengeState.challenge.id) > unlockedStage()) challengeState = null;
   best = Math.max(best, classicState.score);
   state = read(MODE_KEY) === 'challenge' ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
@@ -145,15 +147,16 @@
     $('combo-badge').classList.toggle('active', state.combo > 0);
     $('combo-badge').setAttribute('aria-label', `현재 콤보 ${state.combo}`);
     const cutButton = $('cut-button');
+    const noCuts = state.challenge && E.challengeStatus(state).stage.cuts === 0;
     $('cuts-left').textContent = state.cutsLeft;
     $('cuts-total').textContent = state.challenge ? ` / ${E.challengeStatus(state).stage.cuts}` : '회';
-    $('cut-button-label').textContent = cutPicking ? '선택 취소' : '블록 자르기';
+    $('cut-button-label').textContent = noCuts ? '컷 없이 도전' : cutPicking ? '선택 취소' : '블록 자르기';
     cutButton.disabled = !E.canCut(state) || state.over;
     cutButton.classList.toggle('picking', cutPicking);
     cutButton.classList.toggle('rescue', !state.over && !E.hasMoves(state.board, state.tray));
     cutButton.setAttribute('aria-pressed', String(cutPicking));
-    cutButton.setAttribute('aria-label', `${cutPicking ? '자를 블록 선택 취소' : '블록 자르기'}, ${state.cutsLeft}회 남음`);
-    cutButton.title = state.challenge ? '블록 자르기 (C)' : `블록 자르기 (C) · ${E.CUT_REWARD_SCORE.toLocaleString('ko-KR')}점마다 +1회`;
+    cutButton.setAttribute('aria-label', noCuts ? '컷 없이 도전하는 스테이지' : `${cutPicking ? '자를 블록 선택 취소' : '블록 자르기'}, ${state.cutsLeft}회 남음`);
+    cutButton.title = noCuts ? '이 스테이지는 자르기 없이 도전해요.' : state.challenge ? '블록 자르기 (C)' : `블록 자르기 (C) · ${E.CUT_REWARD_SCORE.toLocaleString('ko-KR')}점마다 +1회`;
   }
   function setHint(message, warning = false, temporary = false) {
     clearTimeout(hintTimer);
@@ -183,6 +186,7 @@
     $('moves-left').textContent = movesLeft; $('moves-total').textContent = `/ ${stage.moves}회`;
     $('moves-counter').classList.toggle('low', movesLeft <= 2 && result.status !== 'won');
     $('challenge-tip').textContent = result.status === 'won' ? `★ ${result.stars}개 획득 · 스테이지 버튼에서 다음 도전을 골라보세요.` : `★★★ ${stage.par}회 이내 · ${stage.subtitle}`;
+    $('challenge-update-note').hidden = !challengeUpdated || state.moves > 0 || stage.id !== savedChallenge?.challenge?.id;
     renderGoals($('challenge-goals'), goals);
   }
   function renderGoals(container, goals) {
@@ -596,7 +600,7 @@
     renderGoals($('result-goals'), result.goals);
     $('result-moves').textContent = `${state.moves} / ${result.stage.moves}회`;
     $('result-score').textContent = state.score.toLocaleString('ko-KR');
-    $('star-guide').textContent = won ? `★★★ ${result.stage.par}회 이내 · ★★ ${Math.min(result.stage.moves, result.stage.par + 2)}회 이내 · 컷은 배치 횟수에서 제외` : result.stage.hint;
+    $('star-guide').textContent = won ? `★★★ ${result.stage.par}회 이내 · ★★ ${result.stage.par + 1}회 이내 · 컷은 배치 횟수에서 제외` : result.stage.hint;
     $('challenge-next').textContent = won ? last ? '전체 스테이지 보기' : chapterEnd ? '다음 챕터로 →' : '다음 스테이지 →' : '다시 도전';
     $('challenge-retry').hidden = !won;
     $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');

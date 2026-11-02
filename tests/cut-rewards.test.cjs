@@ -81,9 +81,10 @@ test('legacy classic saves receive past score rewards once while preserving spen
 });
 
 test('challenge mode never earns score-based cuts and retains its saved cut budget', () => {
-  const state = E.newChallenge('first-light'); state.score = 9990;
-  const result = E.place(state, 0, 5, 5);
-  assert.equal(result.state.score, 10120); assert.equal(result.cutsEarned, 0);
+  const state = E.newChallenge('cut-and-fit'); state.score = 9990;
+  const [action, ...args] = require('./fixtures/challenge-solutions.json')['cut-and-fit'][0];
+  const result = E[action](state, ...args);
+  assert.ok(result.state.score >= 10000); assert.equal(result.cutsEarned, 0);
   assert.equal(result.state.cutsLeft, 1); assert.equal(result.state.version, 3);
   assert.deepEqual(reload(result.state), result.state);
   assert.equal(reload({ ...result.state, cutsLeft: 2 }), null);

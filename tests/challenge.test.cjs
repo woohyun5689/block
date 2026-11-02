@@ -4,21 +4,14 @@ const E = require('../dist/engine.js');
 
 // Authored solutions are independent fixtures: each puzzle must be winnable,
 // including cuts, a second tray, simultaneous clears and multiple objectives.
-const solutions = [
-  [['place', 0, 5, 5], ['place', 1, 7, 6]],
-  [['place', 0, 5, 6]],
-  [['cut', 0, 'vertical', 2], ['place', 0, 2, 6], ['place', 1, 5, 5]],
-  [['place', 0, 1, 6], ['place', 1, 3, 5], ['place', 2, 5, 6], ['place', 0, 7, 5]],
-  [['place', 0, 4, 6], ['place', 1, 6, 0]],
-  [['cut', 0, 'vertical', 2], ['place', 0, 1, 6], ['place', 1, 3, 5], ['place', 2, 5, 0], ['place', 3, 7, 5]]
-];
+const solutions = require('./fixtures/challenge-solutions.json');
 
 E.CHALLENGES.slice(0, 6).forEach((stage, index) => test(`${stage.id}: authored solution earns 3 stars and persists`, () => {
   let state = E.newChallenge(stage.id);
   assert.ok(E.validState(state)); assert.equal(state.over, false);
   assert.equal(E.fullLines(state.board).count, 0);
   assert.deepEqual(state, E.newChallenge(stage.id));
-  for (const [action, ...args] of solutions[index]) {
+  for (const [action, ...args] of solutions[stage.id]) {
     const before = JSON.stringify(state), result = E[action](state, ...args);
     assert.ok(result, `valid ${action} ${args}`);
     assert.equal(JSON.stringify(state), before, 'does not mutate input');
@@ -34,19 +27,22 @@ E.CHALLENGES.slice(0, 6).forEach((stage, index) => test(`${stage.id}: authored s
 
 test('success on the final allowed move takes priority over exhaustion', () => {
   let state = E.newChallenge('first-light');
-  state.moves = 3;
-  state = E.place(state, 0, 5, 5).state;
-  assert.equal(state.over, false);
-  state = E.place(state, 1, 7, 6).state;
+  const stage = E.challengeStatus(state).stage;
+  state.moves = stage.moves - stage.par;
+  for (const [action, ...args] of solutions[stage.id]) {
+    assert.equal(state.over, false);
+    state = E[action](state, ...args).state;
+  }
   const result = E.challengeStatus(state);
   assert.equal(result.movesLeft, 0); assert.equal(result.status, 'won'); assert.equal(result.stars, 1);
   assert.deepEqual(E.restore(state), state);
 });
 
-test('move exhaustion ends a challenge even with empty space and cuts left', () => {
-  const state = E.newChallenge('first-light'); state.moves = 4;
-  const next = E.place(state, 0, 0, 0).state;
-  assert.equal(E.canContinue(next), true); assert.equal(next.cutsLeft, 1);
+test('move exhaustion ends a challenge even with legal placements remaining', () => {
+  const state = E.newChallenge('first-light'); state.moves = E.challengeStatus(state).stage.moves - 1;
+  const [action, ...args] = solutions['first-light'][0];
+  const next = E[action](state, ...args).state;
+  assert.equal(E.canContinue(next), true);
   assert.equal(next.over, true); assert.equal(E.challengeStatus(next).reason, 'moves');
   assert.equal(E.challengeStatus(next).stars, 0);
   const forged = { ...next, over: false };
@@ -63,23 +59,22 @@ test('a blocked challenge fails before its move budget runs out', () => {
 
 test('cuts do not consume a placement and remain spent after restoring and redealing', () => {
   let state = E.newChallenge('cut-and-fit');
-  state = E.cut(state, 0, 'vertical', 2).state;
-  assert.equal(state.moves, 0); assert.equal(state.cutsLeft, 0);
-  state = E.restore(state); assert.equal(state.tray.length, 4);
-  state = E.place(state, 0, 0, 0).state;
-  state = E.place(state, 1, 0, 3).state;
-  state = E.place(state, 2, 6, 0).state;
-  state = E.place(state, 3, 3, 7).state;
-  assert.equal(state.cutsLeft, 0); assert.equal(state.challenge.dealIndex, 2);
-  assert.ok(E.validState(state)); assert.deepEqual(state.tray.map(piece => piece.shape), ['h2', 'h3', 'dot']);
+  for (const [action, ...args] of solutions['cut-and-fit']) {
+    const before = state;
+    state = E.restore(E[action](state, ...args).state);
+    if (action === 'cut') { assert.equal(state.moves, before.moves); assert.equal(state.cutsLeft, before.cutsLeft - 1); }
+  }
+  assert.equal(state.cutsLeft, 0); assert.ok(state.challenge.dealIndex >= 2);
+  assert.ok(E.validState(state)); assert.equal(E.challengeStatus(state).status, 'won');
 });
 
 test('every objective must be met, and the two-star threshold is respected', () => {
-  let state = E.newChallenge('all-clear');
+  let state = E.newChallenge('all-clear'); const stage = E.challengeStatus(state).stage;
   state.challenge.allClears = 1; state.moves = 1;
   assert.equal(E.challengeStatus(state).status, 'playing');
-  state.score = 1500; state.moves = 3;
+  state.lines = stage.goals.find(goal => goal.metric === 'lines').target; state.moves = stage.par + 1;
   assert.equal(E.challengeStatus(state).status, 'won'); assert.equal(E.challengeStatus(state).stars, 2);
+  state.moves++; assert.equal(E.challengeStatus(state).stars, 1);
 });
 
 test('invalid challenge saves are rejected; classic saves stay separate', () => {
@@ -90,11 +85,24 @@ test('invalid challenge saves are rejected; classic saves stay separate', () => 
     { ...state, challenge: { ...state.challenge, allClears: -1 } },
     { ...state, challenge: { ...state.challenge, dealIndex: 100 } },
     { ...state, challenge: { ...state.challenge, maxBurst: 3 } },
-    { ...state, moves: 9 }, { ...state, cutsLeft: 3 }
+    { ...state, moves: E.challengeStatus(state).stage.moves + 1 }, { ...state, cutsLeft: 3 },
+    { ...state, challenge: { ...state.challenge, revision: 999 } }
   ]) assert.equal(E.restore(bad), null);
   assert.equal(E.newChallenge('missing'), null);
   const classic = E.newGame(); assert.equal(classic.version, 4);
   assert.equal(E.challengeStatus(classic), null); assert.deepEqual(E.restore(classic), classic);
+});
+
+test('retired challenge saves restart the same stable stage without reusing an old board or counters', () => {
+  const legacy = E.newChallenge('stage-180');
+  legacy.moves = 99; legacy.score = 99999; legacy.challenge.allClears = 1;
+  delete legacy.challenge.revision;
+  const before = JSON.stringify(legacy);
+  assert.deepEqual(E.restore(legacy), E.newChallenge('stage-180'));
+  assert.equal(JSON.stringify(legacy), before);
+  legacy.challenge.revision = 1;
+  assert.deepEqual(E.restore(legacy), E.newChallenge('stage-180'));
+  legacy.challenge.id = 'missing'; assert.equal(E.restore(legacy), null);
 });
 
 test('random challenge play always terminates within the placement and cut budgets', () => {

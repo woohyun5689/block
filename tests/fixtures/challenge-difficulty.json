@@ -1,0 +1,802 @@
+{
+  "first-light": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "double-line": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "cut-and-fit": {
+    "setupMoves": 2,
+    "dependencies": 3
+  },
+  "combo-relay": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "all-clear": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "neon-master": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-007": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-008": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-009": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-010": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-011": {
+    "setupMoves": 2,
+    "dependencies": 3
+  },
+  "stage-012": {
+    "setupMoves": 2,
+    "dependencies": 5
+  },
+  "stage-013": {
+    "setupMoves": 2,
+    "dependencies": 3
+  },
+  "stage-014": {
+    "setupMoves": 2,
+    "dependencies": 4
+  },
+  "stage-015": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-016": {
+    "setupMoves": 2,
+    "dependencies": 4
+  },
+  "stage-017": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-018": {
+    "setupMoves": 2,
+    "dependencies": 5
+  },
+  "stage-019": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-020": {
+    "setupMoves": 2,
+    "dependencies": 3
+  },
+  "stage-021": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-022": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-023": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-024": {
+    "setupMoves": 2,
+    "dependencies": 4
+  },
+  "stage-025": {
+    "setupMoves": 2,
+    "dependencies": 4
+  },
+  "stage-026": {
+    "setupMoves": 4,
+    "dependencies": 2
+  },
+  "stage-027": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-028": {
+    "setupMoves": 2,
+    "dependencies": 3
+  },
+  "stage-029": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-030": {
+    "setupMoves": 2,
+    "dependencies": 2
+  },
+  "stage-031": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-032": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-033": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-034": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-035": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-036": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-037": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-038": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-039": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-040": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-041": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-042": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-043": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-044": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-045": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-046": {
+    "setupMoves": 3,
+    "dependencies": 2
+  },
+  "stage-047": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-048": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-049": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-050": {
+    "setupMoves": 5,
+    "dependencies": 2
+  },
+  "stage-051": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-052": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-053": {
+    "setupMoves": 4,
+    "dependencies": 6
+  },
+  "stage-054": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-055": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-056": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-057": {
+    "setupMoves": 4,
+    "dependencies": 5
+  },
+  "stage-058": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-059": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-060": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-061": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-062": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-063": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-064": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-065": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-066": {
+    "setupMoves": 3,
+    "dependencies": 4
+  },
+  "stage-067": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-068": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-069": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-070": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-071": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-072": {
+    "setupMoves": 4,
+    "dependencies": 6
+  },
+  "stage-073": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-074": {
+    "setupMoves": 4,
+    "dependencies": 5
+  },
+  "stage-075": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-076": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-077": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-078": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-079": {
+    "setupMoves": 4,
+    "dependencies": 5
+  },
+  "stage-080": {
+    "setupMoves": 3,
+    "dependencies": 6
+  },
+  "stage-081": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-082": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-083": {
+    "setupMoves": 3,
+    "dependencies": 3
+  },
+  "stage-084": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-085": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-086": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-087": {
+    "setupMoves": 4,
+    "dependencies": 6
+  },
+  "stage-088": {
+    "setupMoves": 4,
+    "dependencies": 5
+  },
+  "stage-089": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-090": {
+    "setupMoves": 3,
+    "dependencies": 5
+  },
+  "stage-091": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-092": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-093": {
+    "setupMoves": 6,
+    "dependencies": 5
+  },
+  "stage-094": {
+    "setupMoves": 7,
+    "dependencies": 3
+  },
+  "stage-095": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-096": {
+    "setupMoves": 5,
+    "dependencies": 7
+  },
+  "stage-097": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-098": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-099": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-100": {
+    "setupMoves": 4,
+    "dependencies": 7
+  },
+  "stage-101": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-102": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-103": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-104": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-105": {
+    "setupMoves": 5,
+    "dependencies": 3
+  },
+  "stage-106": {
+    "setupMoves": 4,
+    "dependencies": 3
+  },
+  "stage-107": {
+    "setupMoves": 4,
+    "dependencies": 6
+  },
+  "stage-108": {
+    "setupMoves": 4,
+    "dependencies": 6
+  },
+  "stage-109": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-110": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-111": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-112": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-113": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-114": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-115": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-116": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-117": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-118": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-119": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-120": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-121": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-122": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-123": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-124": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-125": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-126": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-127": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-128": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-129": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-130": {
+    "setupMoves": 5,
+    "dependencies": 8
+  },
+  "stage-131": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-132": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-133": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-134": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-135": {
+    "setupMoves": 5,
+    "dependencies": 6
+  },
+  "stage-136": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-137": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-138": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-139": {
+    "setupMoves": 5,
+    "dependencies": 8
+  },
+  "stage-140": {
+    "setupMoves": 6,
+    "dependencies": 5
+  },
+  "stage-141": {
+    "setupMoves": 5,
+    "dependencies": 4
+  },
+  "stage-142": {
+    "setupMoves": 7,
+    "dependencies": 5
+  },
+  "stage-143": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-144": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-145": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-146": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-147": {
+    "setupMoves": 4,
+    "dependencies": 4
+  },
+  "stage-148": {
+    "setupMoves": 7,
+    "dependencies": 7
+  },
+  "stage-149": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-150": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-151": {
+    "setupMoves": 7,
+    "dependencies": 5
+  },
+  "stage-152": {
+    "setupMoves": 8,
+    "dependencies": 9
+  },
+  "stage-153": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-154": {
+    "setupMoves": 7,
+    "dependencies": 4
+  },
+  "stage-155": {
+    "setupMoves": 8,
+    "dependencies": 7
+  },
+  "stage-156": {
+    "setupMoves": 6,
+    "dependencies": 5
+  },
+  "stage-157": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-158": {
+    "setupMoves": 6,
+    "dependencies": 6
+  },
+  "stage-159": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-160": {
+    "setupMoves": 7,
+    "dependencies": 5
+  },
+  "stage-161": {
+    "setupMoves": 5,
+    "dependencies": 5
+  },
+  "stage-162": {
+    "setupMoves": 8,
+    "dependencies": 5
+  },
+  "stage-163": {
+    "setupMoves": 6,
+    "dependencies": 4
+  },
+  "stage-164": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-165": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-166": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-167": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-168": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-169": {
+    "setupMoves": 8,
+    "dependencies": 5
+  },
+  "stage-170": {
+    "setupMoves": 6,
+    "dependencies": 5
+  },
+  "stage-171": {
+    "setupMoves": 6,
+    "dependencies": 7
+  },
+  "stage-172": {
+    "setupMoves": 7,
+    "dependencies": 8
+  },
+  "stage-173": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-174": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-175": {
+    "setupMoves": 7,
+    "dependencies": 9
+  },
+  "stage-176": {
+    "setupMoves": 7,
+    "dependencies": 8
+  },
+  "stage-177": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-178": {
+    "setupMoves": 7,
+    "dependencies": 7
+  },
+  "stage-179": {
+    "setupMoves": 7,
+    "dependencies": 10
+  },
+  "stage-180": {
+    "setupMoves": 7,
+    "dependencies": 7
+  },
+  "stage-181": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-182": {
+    "setupMoves": 8,
+    "dependencies": 6
+  },
+  "stage-183": {
+    "setupMoves": 6,
+    "dependencies": 8
+  },
+  "stage-184": {
+    "setupMoves": 7,
+    "dependencies": 5
+  },
+  "stage-185": {
+    "setupMoves": 7,
+    "dependencies": 8
+  },
+  "stage-186": {
+    "setupMoves": 8,
+    "dependencies": 8
+  },
+  "stage-187": {
+    "setupMoves": 7,
+    "dependencies": 8
+  },
+  "stage-188": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-189": {
+    "setupMoves": 8,
+    "dependencies": 9
+  },
+  "stage-190": {
+    "setupMoves": 7,
+    "dependencies": 7
+  },
+  "stage-191": {
+    "setupMoves": 8,
+    "dependencies": 7
+  },
+  "stage-192": {
+    "setupMoves": 7,
+    "dependencies": 12
+  },
+  "stage-193": {
+    "setupMoves": 7,
+    "dependencies": 10
+  },
+  "stage-194": {
+    "setupMoves": 6,
+    "dependencies": 10
+  },
+  "stage-195": {
+    "setupMoves": 7,
+    "dependencies": 6
+  },
+  "stage-196": {
+    "setupMoves": 8,
+    "dependencies": 7
+  },
+  "stage-197": {
+    "setupMoves": 7,
+    "dependencies": 9
+  },
+  "stage-198": {
+    "setupMoves": 7,
+    "dependencies": 12
+  },
+  "stage-199": {
+    "setupMoves": 7,
+    "dependencies": 10
+  },
+  "stage-200": {
+    "setupMoves": 8,
+    "dependencies": 6
+  }
+}

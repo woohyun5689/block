@@ -10,7 +10,6 @@ const lineMasks = [
 const placements = E.SHAPES.flatMap(shape => Array.from({ length: 9 - shape.rows }, (_, r) =>
   Array.from({ length: 9 - shape.cols }, (_, c) => ({ shape: shape.id, row: r, col: c,
     mask: shape.cells.reduce((m, [dr, dc]) => m | bit(r + dr, c + dc), 0n), size: shape.cells.length }))).flat());
-const byShape = new Map(E.SHAPES.map(s => [s.id, placements.filter(p => p.shape === s.id)]));
 const signature = cells => JSON.stringify(cells.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]));
 const shapeIds = new Map(E.SHAPES.map(s => [signature(s.cells), s.id]));
 const joins = new Map();
@@ -30,7 +29,6 @@ function clear(mask) {
   return { board: mask & (FULL ^ lines.reduce((a, b) => a | b, 0n)), count: lines.length };
 }
 function rows(mask) { return Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => mask & bit(r, c) ? '1' : '0').join('')); }
-function boardMask(board) { return board.flatMap((row, r) => row.map((v, c) => v ? bit(r, c) : 0n)).reduce((a, b) => a | b, 0n); }
 function backward(length, random, tier, desiredCuts) {
   let board = 0n;
   const steps = [];
@@ -58,8 +56,8 @@ function backward(length, random, tier, desiredCuts) {
       }
     }
     if (!options.length) return null;
-    // Prefer crossing existing material and different shape families. The seeded
-    // sample keeps the catalog reproducible without repeating one template.
+    // Prefer crossing existing material. The seeded sample keeps the catalog
+    // reproducible without repeating one template.
     const scored = options.map(p => ({ p, weight: random() + (p.mask & board ? .5 : 0) + (p.size >= 4 ? .15 : 0) }));
     scored.sort((a, b) => b.weight - a.weight);
     const chosen = { ...scored[0].p, paired: pairEnd };
@@ -125,4 +123,4 @@ function author(number, attempt) {
   return { rows: rows(board), deck, cuts: desiredCuts, par: length, moves: length + (tier < 3 ? 3 : tier < 7 ? 2 : 1),
     actions, evidence: { setupMoves, dependencies }, result: { lines: state.lines, maxBurst, maxCombo: state.maxCombo, score: state.score } };
 }
-module.exports = { author, rows, boardMask, byShape, clear };
+module.exports = { author };
