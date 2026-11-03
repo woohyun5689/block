@@ -11,10 +11,10 @@
   'use strict';
   const STORAGE_KEY = 'neon-fit.language.v1';
   const languages = [
-    { code: 'ko', name: '한국어', locale: 'ko-KR' },
-    { code: 'en', name: 'English', locale: 'en-US' },
-    { code: 'ja', name: '日本語', locale: 'ja-JP' },
-    { code: 'zh-Hans', name: '简体中文', locale: 'zh-CN' }
+    { code: 'ko', name: '한국어', locale: 'ko-KR', logo: 'assets/neonfit-logo.png', cutPath: 'M80 582 L160 570 L320 547 L500 520 L700 505 L900 480 L1100 455 L1300 432 L1500 405 L1660 390' },
+    { code: 'en', name: 'English', locale: 'en-US', logo: 'assets/neonfit-logo-en.png', cutPath: 'M80 620 L120 616 L400 585 L700 563 L1000 531 L1300 500 L1600 469 L1700 458' },
+    { code: 'ja', name: '日本語', locale: 'ja-JP', logo: 'assets/neonfit-logo-ja.png', cutPath: 'M80 674 L120 668 L400 636 L700 599 L1000 569 L1300 529 L1600 486 L1700 468' },
+    { code: 'zh-Hans', name: '简体中文', locale: 'zh-CN', logo: 'assets/neonfit-logo-zh-hans.png', cutPath: 'M80 637 L120 632 L400 604 L700 578 L1000 544 L1300 505 L1600 468 L1700 447' }
   ];
   // Korean source text is the fallback key. Placeholders are reordered per language.
   const messages = [
@@ -323,6 +323,15 @@
     staticText.forEach(({ node, source }) => { if (node.isConnected) node.nodeValue = source.replace(source.trim(), t(source.trim())); });
     staticAttributes.forEach(({ node, name, source }) => { if (node.isConnected) node.setAttribute(name, t(source)); });
     documentRef.querySelectorAll('[data-language-select]').forEach(select => { select.value = language; });
+    const { logo, cutPath } = languages.find(item => item.code === language);
+    documentRef.getElementById('title-cut-line')?.setAttribute('d', cutPath);
+    documentRef.querySelectorAll('[data-localized-logo]').forEach(image => {
+      // Do not show the previous language while a new bitmap is loading.
+      image.classList.remove('logo-ready');
+      image.onload = () => image.classList.add('logo-ready');
+      if (image.getAttribute('src') !== logo) image.setAttribute('src', logo);
+      if (image.complete && image.naturalWidth > 0) image.classList.add('logo-ready');
+    });
     const originalGame = documentRef.querySelector('.score-rules a');
     if (originalGame) originalGame.href = 'https://play.google.com/store/apps/details?id=com.block.juggle&hl=' + (language === 'zh-Hans' ? 'zh_CN' : language);
   }

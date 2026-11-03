@@ -66,3 +66,17 @@ test('CSS-generated content cannot bypass localization with Korean labels', () =
   const content = [...read('style.css').matchAll(/\bcontent\s*:\s*([^;}]+)/g)].map(match => match[1]);
   for (const value of content) assert.doesNotMatch(value, /[가-힣]/);
 });
+
+test('each supported language ships a distinct, valid logo for offline use', () => {
+  const hashes = new Set();
+  const { createHash } = require('node:crypto');
+  for (const language of I.languages) {
+    const bytes = fs.readFileSync(path.join(__dirname, '..', 'dist', language.logo));
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a',language.code);
+    assert.equal(bytes.readUInt32BE(16),1774,language.code);
+    assert.equal(bytes.readUInt32BE(20),887,language.code);
+    assert.equal(bytes[25],6,'Logos must include an alpha channel');
+    hashes.add(createHash('sha256').update(bytes).digest('hex'));
+  }
+  assert.equal(hashes.size,I.languages.length);
+});

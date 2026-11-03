@@ -74,6 +74,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   filter: blur(22px); opacity: .35; animation: title-neon-aura 7s ease-in-out infinite;
 }
 .title-logo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; filter: brightness(1) drop-shadow(0 0 14px #3c8aff28); animation: title-neon-glow 7s ease-in-out infinite; }
+[data-localized-logo] { visibility: hidden; }
+[data-localized-logo].logo-ready { visibility: visible; }
 /* The SVG shares the PNG's coordinates; its masks trace the actual cut. */
 .title-laser-fx { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: none; pointer-events: none; }
 .title-laser-sweep { opacity: 0; transform: translateX(0); animation: title-laser-pass 7s linear infinite; }
@@ -88,6 +90,13 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .title-glint-a { left: 20%; top: 21%; animation-delay: .2s; }
 .title-glint-b { left: 83%; top: 16%; animation-delay: 1.5s; }
 .title-glint-c { left: 69%; top: 82%; animation-delay: 3.4s; }
+html:lang(en) .title-glint-a { left: 27%; top: 35%; }
+html:lang(en) .title-glint-b { left: 83%; top: 28%; }
+html:lang(en) .title-glint-c { left: 70%; top: 68%; }
+html:lang(ja) .title-glint-a { left: 14%; top: 34%; }
+html:lang(ja) .title-glint-b { left: 84%; top: 20%; }
+html:lang(zh) .title-glint-a { left: 20%; top: 29%; }
+html:lang(zh) .title-glint-b { left: 90%; top: 21%; }
 .title-tagline { margin: 14px 0 0; color: #d3e8ff; font-size: clamp(15px, 2.5vw, 19px); font-weight: 500; letter-spacing: .8px; }
 .title-actions { display: flex; flex-direction: column; align-items: stretch; gap: 9px; width: min(100%, 310px); margin-top: clamp(25px, 5svh, 40px); }
 .title-start {
@@ -114,7 +123,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .mode-select-content { width: 100%; max-width: 420px; margin: 0 auto; }
 .mode-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .mode-art { min-width: 0; text-align: center; pointer-events: none; }
-.mode-menu-logo { display: block; width: min(100%, 300px); height: auto; margin: 0 auto; }
+.mode-menu-logo { display: block; width: min(100%, 300px); height: auto; aspect-ratio: 2 / 1; object-fit: contain; margin: 0 auto; }
 .mode-menu { min-width: 0; }
 .mode-menu > h1 { margin: 0 0 14px; padding-left: 4px; font-size: 13px; font-weight: 600; color: #a7b7d1; letter-spacing: 1px; }
 .mode-menu > h1:focus { outline: none; }
