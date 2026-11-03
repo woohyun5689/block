@@ -1,0 +1,180 @@
+package com.neonfit.game;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
+
+import androidx.webkit.WebViewAssetLoader;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+public final class MainActivity extends Activity {
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String APP_URL = "https://" + APP_HOST + "/assets/index.html";
+    private static final int BACKGROUND = Color.rgb(8, 13, 33);
+    private WebView webView;
+
+    @Override
+    @SuppressLint("SetJavaScriptEnabled") // Only the bundled, offline game can load.
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BACKGROUND);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets safe = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        webView = new WebView(this);
+        webView.setBackgroundColor(BACKGROUND);
+        webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSupportMultipleWindows(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        webView.setWebChromeClient(new WebChromeClient());
+
+        WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        String backScript = readBackScript();
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse response = assets.shouldInterceptRequest(request.getUrl());
+                if (response != null) return response;
+                // No network fallback, including for missing bundled files.
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null,
+                        new ByteArrayInputStream(new byte[0]));
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                return !"https".equals(url.getScheme()) || !APP_HOST.equals(url.getHost())
+                        || !"/assets/index.html".equals(url.getPath());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url.equals(APP_URL)) view.evaluateJavascript(backScript, null);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                ((ViewGroup) view.getParent()).removeView(view);
+                view.destroy();
+                webView = null;
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.app_name)
+                        .setMessage(R.string.reload_message)
+                        .setPositiveButton(R.string.reload, (dialog, which) -> recreate())
+                        .setNegativeButton(R.string.close, (dialog, which) -> finish())
+                        .setCancelable(false)
+                        .show();
+                return true;
+            }
+        });
+        root.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        root.requestApplyInsets();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+        webView.loadUrl(APP_URL);
+    }
+
+    private String readBackScript() {
+        try (InputStream input = getResources().openRawResource(R.raw.android_back);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            return output.toString(StandardCharsets.UTF_8.name());
+        } catch (IOException error) {
+            throw new IllegalStateException("Bundled navigation script is missing", error);
+        }
+    }
+
+    private void handleBack() {
+        if (webView == null) {
+            moveTaskToBack(true);
+            return;
+        }
+        webView.evaluateJavascript(
+                "typeof window.neonFitAndroidBack === 'function' && window.neonFitAndroidBack()",
+                handled -> { if (!"true".equals(handled)) moveTaskToBack(true); });
+    }
+
+    @Override
+    @SuppressLint("GestureBackNavigation") // API 33+ uses the registered OnBackInvokedCallback above.
+    @SuppressWarnings("deprecation") // Android 8–12 hardware/gesture back.
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.onPause();
+            webView.pauseTimers();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.resumeTimers();
+            webView.onResume();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            ((ViewGroup) webView.getParent()).removeView(webView);
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+}

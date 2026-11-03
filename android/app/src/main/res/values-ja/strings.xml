@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ネオンフィット</string>
+    <string name="reload_message">ゲームを開き直してください。保存済みの記録は保持されます。</string>
+    <string name="reload">開き直す</string>
+    <string name="close">閉じる</string>
+</resources>

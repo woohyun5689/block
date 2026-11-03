@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">霓虹拼图</string>
+    <string name="reload_message">请重新打开游戏。已保存的进度会保留。</string>
+    <string name="reload">重新打开</string>
+    <string name="close">关闭</string>
+</resources>

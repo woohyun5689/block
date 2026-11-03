@@ -17,7 +17,7 @@
   --c6: #39f4dd;
   --portrait-width: 480px;
   --game-width: clamp(340px, calc(100svh - 380px), 560px);
-  font-family: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Microsoft YaHei", "PingFang SC", sans-serif;
   font-synthesis: none;
 }
 * { box-sizing: border-box; }
@@ -318,6 +318,23 @@ dialog h2 { font-size: 24px; line-height: 1.4; letter-spacing: -.8px; margin: 0 
 .option-row[aria-pressed="true"] .option-toggle i { border-color: #3bbed4; background: #176174; }
 .option-row[aria-pressed="true"] .option-toggle i::before { transform: translateX(14px); background: #a0f4ff; }
 #options-resume { min-height: 48px; margin-top: 22px; }
+.language-control { display: flex; align-items: center; gap: 12px; }
+.language-control select { min-width: 130px; min-height: 44px; max-width: 100%; padding: 8px 30px 8px 12px; border: 1px solid #38527e; border-radius: 9px; background: #101b35; color: #d6e8ff; font: inherit; font-size: 13px; cursor: pointer; }
+.language-control select:focus-visible { outline: 2px solid #8defff; outline-offset: 3px; }
+.title-language { margin-top: 14px; font-size: 12px; color: #a1b5d5; }
+html:lang(ja), html:lang(zh) { line-break: strict; }
+html:not(:lang(ko)) .mode-choice-copy > span,
+html:not(:lang(ko)) .challenge-tip,
+html:not(:lang(ko)) .stage-card-goal,
+html:not(:lang(ko)) .stage-note,
+html:not(:lang(ko)) .star-guide,
+html:not(:lang(ko)) #cut-dialog { word-break: normal; overflow-wrap: anywhere; }
+.chapter-heading { flex-wrap: wrap; }
+.challenge-heading > div { min-width: 0; }
+.stage-select-button { flex-shrink: 0; }
+.chapter-progress-row { flex-wrap: wrap; }
+.dialog-actions > button { min-width: 0; overflow-wrap: anywhere; }
+html:lang(en) .mode-choice-copy > strong { font-size: clamp(28px, 8vw, 36px); letter-spacing: -1px; }
 .dialog-symbol { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; color: #72dfff; background: #17466966; border: 1px solid #3184b35e; margin: 4px auto 18px; }
 .dialog-symbol svg { width: 26px; height: 26px; }
 #restart-dialog, #gameover-dialog { text-align: center; }

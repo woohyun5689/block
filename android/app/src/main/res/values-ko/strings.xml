@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">네온핏</string>
+    <string name="reload_message">게임 화면을 다시 열어 주세요. 저장된 기록은 유지됩니다.</string>
+    <string name="reload">다시 열기</string>
+    <string name="close">닫기</string>
+</resources>

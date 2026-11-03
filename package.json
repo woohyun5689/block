@@ -1,12 +1,13 @@
 {
   "name": "block-blaster",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "A dependency-free HTML5 block puzzle with Korean UI.",
+  "description": "A dependency-free HTML5 block puzzle in Korean, English, Japanese, and Simplified Chinese.",
   "scripts": {
     "start": "node server.cjs",
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check dist/challenges.js && node --check dist/engine.js && node --check dist/game.js",
-    "generate:challenges": "node scripts/generate-challenges.cjs"
+    "check": "node --check dist/i18n.js && node --check dist/challenges.js && node --check dist/engine.js && node --check dist/game.js",
+    "generate:challenges": "node scripts/generate-challenges.cjs",
+    "android:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1"
   }
 }

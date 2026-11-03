@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NEON FIT</string>
+    <string name="reload_message">Please reopen the game. Your saved progress will be kept.</string>
+    <string name="reload">Reopen</string>
+    <string name="close">Close</string>
+</resources>

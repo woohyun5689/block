@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neon_background">#080D21</color>
+    <style name="Theme.NeonFit" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">@color/neon_background</item>
+        <item name="android:statusBarColor">@color/neon_background</item>
+        <item name="android:navigationBarColor">@color/neon_background</item>
+        <item name="android:colorAccent">#35E7FF</item>
+    </style>
+</resources>
