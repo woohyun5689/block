@@ -61,3 +61,8 @@ test('language changes interpolate values safely and preserve the Korean source'
   assert.equal(I.t('{count}개 스테이지', { count: 200 }), '200개 스테이지');
   assert.equal(I.t('교차 점화 001'), '교차 점화 001');
 });
+
+test('CSS-generated content cannot bypass localization with Korean labels', () => {
+  const content = [...read('style.css').matchAll(/\bcontent\s*:\s*([^;}]+)/g)].map(match => match[1]);
+  for (const value of content) assert.doesNotMatch(value, /[가-힣]/);
+});

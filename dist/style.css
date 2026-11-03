@@ -248,7 +248,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tray-slot.used { opacity: .45; border-style: dashed; }
 .tray-slot.used::after { content: "✓"; color: #8dacce; font-size: 22px; }
 .tray-slot.unavailable .piece { opacity: .32; }
-.tray-slot.unavailable::after { content: "공간 부족"; position: absolute; bottom: 4px; font-size: 8px; color: #adbbd8; }
+.tray-unavailable-label { position: absolute; bottom: 4px; max-width: calc(100% - 8px); font-size: 8px; line-height: 1.2; text-align: center; color: #adbbd8; pointer-events: none; }
 .tray-slot.dragging .piece { opacity: .2; }
 .piece { display: grid; grid-template-columns: repeat(var(--cols), var(--unit, 23px)); grid-template-rows: repeat(var(--rows), var(--unit, 23px)); gap: 3px; pointer-events: none; }
 .tray-slot .piece { --piece-height: 59px; --unit: min(25px, calc((100cqw - (var(--cols) - 1) * 3px) / var(--cols)), calc((var(--piece-height) - (var(--rows) - 1) * 3px) / var(--rows))); }

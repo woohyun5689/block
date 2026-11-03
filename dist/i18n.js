@@ -197,6 +197,7 @@
     ['{slot}번 블록 사용 완료', 'Block {slot} used', 'ブロック{slot}は使用済み', '方块{slot}已使用'],
     ['{slot}번 {color} 블록, {rows}행 {cols}열 모양 {cells}칸{warning}', 'Block {slot}, {color}, size {rows} by {cols}, cells: {cells}{warning}', 'ブロック{slot}、{color}、{rows}行{cols}列の形、{cells}マス{warning}', '方块{slot}，{color}，{rows}行{cols}列，共{cells}格{warning}'],
     [', 현재 공간 부족', ', no space available', '、現在は置けません', '，当前空间不足'],
+    ['공간 부족', 'No room', '置けません', '空间不足'],
     ['{count}개 남음 · 모두 놓으면 다음 세트', '{count} left · Place all for the next set', '残り{count}個・すべて置くと次へ', '剩余{count}块 · 放完后获得新一组'],
     ['클리어 최고점', 'Best clear', 'クリア最高点', '通关最高分'],
     ['현재 콤보 {count}', 'Current combo {count}', '現在のコンボ{count}', '当前连击{count}'],

@@ -134,6 +134,11 @@
         button.disabled = state.over;
         const number = document.createElement('span'); number.className = 'slot-number'; number.textContent = i + 1; number.setAttribute('aria-hidden', 'true');
         button.append(number, pieceElement(piece));
+        if (!fits) {
+          const label = document.createElement('span'); label.className = 'tray-unavailable-label';
+          label.textContent = t('공간 부족'); label.setAttribute('aria-hidden', 'true');
+          button.append(label);
+        }
       }
       tray.append(button);
     });
