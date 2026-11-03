@@ -5,6 +5,9 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
   const titleScreen = $('title-screen'), modeScreen = $('mode-select-screen'), gameScreen = $('game-screen');
+  const gameHeader = gameScreen.querySelector('.site-header'), gameLayout = gameScreen.querySelector('.layout');
+  const boardWrap = board.parentElement;
+  let boardFitFrame = 0;
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
   const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
@@ -54,6 +57,34 @@
   const cellAt = (r, c) => cells[r * E.SIZE + c];
   const announce = message => { $('announcer').textContent = message; };
   const anyDialog = () => !!document.querySelector('dialog[open]');
+  function scheduleBoardFit() {
+    if (!boardFitFrame) boardFitFrame = requestAnimationFrame(fitChallengeBoard);
+  }
+  function fitChallengeBoard() {
+    boardFitFrame = 0;
+    if (gameScreen.hidden || drag) return;
+    if (!state.challenge) {
+      gameScreen.style.removeProperty('--fit-board-size');
+      return;
+    }
+    // Measure translated goals, extra cut pieces and safe-area padding instead
+    // of assuming that every challenge has the same amount of content.
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const otherHeight = gameLayout.getBoundingClientRect().bottom
+      - gameScreen.getBoundingClientRect().top - boardWrap.getBoundingClientRect().height;
+    const width = boardWrap.parentElement.clientWidth;
+    // Very short/zoomed screens can scroll rather than losing controls or
+    // shrinking the eight-by-eight board below a usable size.
+    const size = `${Math.floor(Math.min(width, Math.max(192, viewportHeight - otherHeight - 1)))}px`;
+    if (gameScreen.style.getPropertyValue('--fit-board-size') !== size) {
+      gameScreen.style.setProperty('--fit-board-size', size);
+    }
+  }
+  const gameResizeObserver = new ResizeObserver(scheduleBoardFit);
+  gameResizeObserver.observe(gameHeader);
+  gameResizeObserver.observe(gameLayout);
+  window.addEventListener('resize', scheduleBoardFit);
+  window.visualViewport?.addEventListener('resize', scheduleBoardFit);
   function save() {
     if (state.challenge) {
       challengeState = state;
@@ -426,6 +457,7 @@
     if (drag && tray.hasPointerCapture?.(drag.id)) tray.releasePointerCapture(drag.id);
     drag = null; ghost.classList.remove('visible'); ghost.replaceChildren();
     tray.querySelector('.dragging')?.classList.remove('dragging');
+    scheduleBoardFit();
   }
   tray.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary || drag || anyDialog()) return;
