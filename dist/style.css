@@ -22,6 +22,12 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.reward-cut-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; padding: 9px 12px; border: 1px solid #65d9e7; border-radius: 12px; background: #123344; color: #c9faff; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.reward-cut-button:hover:not(:disabled) { background: #19485b; }
+.reward-cut-button:disabled { border-color: #456174; color: #98adbc; background: #152634; }
+.ad-label { border: 1px solid currentColor; border-radius: 4px; padding: 1px 4px; font-size: 9px; letter-spacing: .5px; }
+.ad-note { margin: 6px 4px 0; color: #a5b8ce; font-size: 11px; line-height: 1.5; text-align: center; }
+#result-ad-note { margin-bottom: 14px; }
 body {
   margin: 0; min-height: 100svh; color: var(--ink);
   background: radial-gradient(ellipse at 50% 15%, #14215a70, transparent 58%),
@@ -218,7 +224,7 @@ html:lang(zh) .title-glint-b { left: 90%; top: 21%; }
 .combo-badge.active { color: #ffadf0; border-color: #ff63d8; box-shadow: inset 0 0 10px #ed53ff16, 0 0 14px #ff4fcb25; }
 .board-wrap { position: relative; padding: 12px; border: 1px solid transparent; border-radius: 20px; isolation: isolate; background: linear-gradient(145deg, #101b3b, #090f28) padding-box, linear-gradient(125deg, #36bffc, #4050b1 60%, #a455ff) border-box; box-shadow: 0 12px 45px #0005, 0 0 22px #277fff15, inset 0 0 18px #2a63db20; }
 .board-wrap::before { content: ""; position: absolute; inset: 4px; border: 1px solid #4972cf52; border-radius: 15px; pointer-events: none; }
-.challenge-mode .board-wrap { width: min(100%, var(--fit-board-size, 100%)); margin-inline: auto; }
+.challenge-mode .board-wrap, .ad-offer-visible .board-wrap, .native-ads .board-wrap { width: min(100%, var(--fit-board-size, 100%)); margin-inline: auto; }
 #board { display: grid; grid-template-rows: repeat(8, 1fr); gap: 5px; aspect-ratio: 1; position: relative; border-radius: 8px; touch-action: none; user-select: none; }
 .grid-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; min-height: 0; }
 .cell { position: relative; min-width: 0; min-height: 0; border-radius: 7px; background: linear-gradient(145deg, #0b142d, #101a34); border: 1px solid #293d72; box-shadow: inset 0 1px 4px #0005, 0 1px #5668d113; transition: background .1s, box-shadow .1s; }
@@ -527,6 +533,20 @@ html:lang(en) .mode-choice-copy > strong { font-size: clamp(28px, 8vw, 36px); le
   .challenge-mode .tray.expanded { grid-template-columns: repeat(auto-fit, minmax(45px, 1fr)); grid-auto-rows: 64px; max-height: none; overflow: visible; padding: 0; }
   .challenge-mode .cut-button { min-height: 44px; margin-top: 8px; font-size: 15px; border-radius: 12px; }
   .challenge-mode .cut-counter { margin-left: 4px; padding: 4px 10px; }
+}
+/* Leave room for the native banner and the optional reward button on phones. */
+@media (max-height: 650px) {
+  .native-ads:not(.challenge-mode) .site-header { padding-top: 8px; padding-bottom: 8px; }
+  .native-ads:not(.challenge-mode) .layout { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .native-ads:not(.challenge-mode) .scoreboard { margin-bottom: 8px; }
+  .native-ads:not(.challenge-mode) .tray-frame { margin-top: 8px; padding: 6px; }
+  .native-ads:not(.challenge-mode) .tray-header { margin-bottom: 5px; }
+  .native-ads:not(.challenge-mode) .tray { min-height: 64px; }
+  .native-ads:not(.challenge-mode) .tray-slot { height: 64px; padding: 12px 5px 5px; }
+  .native-ads:not(.challenge-mode) .tray-slot .piece { --piece-height: 45px; }
+  .native-ads:not(.challenge-mode) .tray.expanded { grid-auto-rows: 64px; max-height: 208px; }
+  .native-ads:not(.challenge-mode) .cut-button { min-height: 44px; margin-top: 8px; font-size: 15px; }
+  .native-ads:not(.challenge-mode) .reward-cut-button { margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

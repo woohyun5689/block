@@ -4,4 +4,6 @@
     <string name="reload_message">ゲームを開き直してください。保存済みの記録は保持されます。</string>
     <string name="reload">開き直す</string>
     <string name="close">閉じる</string>
+    <string name="age_title">年齢層を選んでください。この端末にのみ保存され、どの年齢でも同じゲームを遊べます。</string>
+    <string-array name="age_groups"><item>13歳未満</item><item>13～17歳</item><item>18歳以上</item><item>回答しない</item></string-array>
 </resources>

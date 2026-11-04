@@ -11,8 +11,12 @@ android {
         applicationId 'com.neonfit.game'
         minSdk 26
         targetSdk 36
-        versionCode 5
-        versionName '1.1.3'
+        versionCode 10
+        versionName '1.2.4'
+        manifestPlaceholders = [admobAppId: 'ca-app-pub-4920604043815237~9917039886']
+        buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-4920604043815237/3292133818"'
+        buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-4920604043815237/9098607226"'
+        buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-4920604043815237/2765520201"'
     }
 
     // Package the current web game directly, avoiding stale copied assets.
@@ -24,6 +28,15 @@ android {
         buildConfig true
     }
 
+    buildTypes {
+        debug {
+            // Google demo inventory only: testing cannot generate live impressions.
+            buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-3940256099942544/5224354917"'
+            buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-3940256099942544/9214589741"'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -32,4 +45,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }

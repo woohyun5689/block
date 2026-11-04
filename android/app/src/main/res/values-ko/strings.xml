@@ -4,4 +4,6 @@
     <string name="reload_message">게임 화면을 다시 열어 주세요. 저장된 기록은 유지됩니다.</string>
     <string name="reload">다시 열기</string>
     <string name="close">닫기</string>
+    <string name="age_title">연령대를 선택해 주세요. 이 기기에만 저장되며, 누구나 같은 게임을 이용할 수 있어요.</string>
+    <string-array name="age_groups"><item>만 13세 미만</item><item>만 13~17세</item><item>만 18세 이상</item><item>선택하지 않음</item></string-array>
 </resources>

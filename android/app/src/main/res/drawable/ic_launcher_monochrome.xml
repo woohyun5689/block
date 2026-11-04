@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Silhouette of the selected artwork, aligned with its adaptive layer. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M35.25,29.36 H46.02 Q48.62,29.36 48.62,31.96 V42.25 Q48.62,44.85 46.02,44.85 H35.25 Q32.65,44.85 32.65,42.25 V31.96 Q32.65,29.36 35.25,29.36 Z
+            M35.25,45.45 H46.02 Q48.62,45.45 48.62,48.05 V58.25 Q48.62,60.85 46.02,60.85 H35.25 Q32.65,60.85 32.65,58.25 V48.05 Q32.65,45.45 35.25,45.45 Z
+            M34.89,62.55 H44.53 Q47.13,62.55 47.13,65.15 V74.84 Q47.13,77.44 44.53,77.44 H34.89 Q32.29,77.44 32.29,74.84 V65.15 Q32.29,62.55 34.89,62.55 Z
+            M50.32,62.55 H59.42 Q62.02,62.55 62.02,65.15 V74.84 Q62.02,77.44 59.42,77.44 H50.32 Q47.72,77.44 47.72,74.84 V65.15 Q47.72,62.55 50.32,62.55 Z
+            M65.08,62.55 H74.36 Q76.96,62.55 76.96,65.15 V74.84 Q76.96,77.44 74.36,77.44 H65.08 Q62.48,77.44 62.48,74.84 V65.15 Q62.48,62.55 65.08,62.55 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="0.45"
+        android:strokeLineCap="round" android:pathData="M28,61.8 H51.4" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M39.4,60.3 L40.9,61.35 L42.4,60.3 L41.35,61.8 L42.4,63.3 L40.9,62.25 L39.4,63.3 L40.45,61.8 Z" />
+</vector>

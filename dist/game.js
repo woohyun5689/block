@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const E = window.BlockEngine;
+  const A = window.NeonAds, P = window.NeonAdPolicy;
+  document.body.classList.toggle('native-ads', A.supported);
   const I = window.NeonI18n, t = I.t, formatNumber = I.number;
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
@@ -16,6 +18,15 @@
   const read = key => { try { return localStorage.getItem(key); } catch { storageAvailable = false; return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch { storageAvailable = false; } };
   const readJSON = key => { try { return JSON.parse(read(key)); } catch { return null; } };
+  const AD_POLICY_KEY = 'neon-fit.ad-policy.v1';
+  let adPolicy = P.restore(readJSON(AD_POLICY_KEY)), adBusy = false;
+  // This button also makes a recoverable game-over an explicit, optional choice.
+  const resultReward = document.createElement('button');
+  resultReward.id = 'result-reward-cut'; resultReward.className = 'reward-cut-button'; resultReward.hidden = true;
+  $('play-again').before(resultReward);
+  const resultAdNote = document.createElement('p');
+  resultAdNote.className = 'ad-note'; resultAdNote.id = 'result-ad-note'; resultAdNote.hidden = true;
+  resultReward.after(resultAdNote);
   const progress = {};
   const savedProgress = readJSON(PROGRESS_KEY);
   E.CHALLENGES.forEach(stage => {
@@ -58,17 +69,16 @@
   const announce = message => { $('announcer').textContent = message; };
   const anyDialog = () => !!document.querySelector('dialog[open]');
   function scheduleBoardFit() {
-    if (!boardFitFrame) boardFitFrame = requestAnimationFrame(fitChallengeBoard);
+    if (!boardFitFrame) boardFitFrame = requestAnimationFrame(() => { boardFitFrame = 0; fitGameBoard(); });
   }
-  function fitChallengeBoard() {
-    boardFitFrame = 0;
+  function fitGameBoard() {
     if (gameScreen.hidden || drag) return;
-    if (!state.challenge) {
+    if (!state.challenge && !A.supported && $('reward-cut-button').hidden) {
       gameScreen.style.removeProperty('--fit-board-size');
       return;
     }
-    // Measure translated goals, extra cut pieces and safe-area padding instead
-    // of assuming that every challenge has the same amount of content.
+    // Android's banner occupies a separate row outside the WebView. Its shorter
+    // viewport is measured here for both Classic and Challenge modes.
     const viewportHeight = window.visualViewport?.height || window.innerHeight;
     const otherHeight = gameLayout.getBoundingClientRect().bottom
       - gameScreen.getBoundingClientRect().top - boardWrap.getBoundingClientRect().height;
@@ -86,6 +96,7 @@
   window.addEventListener('resize', scheduleBoardFit);
   window.visualViewport?.addEventListener('resize', scheduleBoardFit);
   function save() {
+    ensureRoundId(state);
     if (state.challenge) {
       challengeState = state;
       const result = E.challengeStatus(state);
@@ -102,6 +113,70 @@
     $('save-warning').hidden = storageAvailable;
     $('save-warning').textContent = storageAvailable ? '' : t('저장소를 사용할 수 없어 새로고침하면 기록이 사라질 수 있어요.');
   }
+  function ensureRoundId(game) {
+    if (!game.adRoundId) game.adRoundId = window.crypto?.randomUUID?.() || `round_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  }
+  function setAdBusy(value) {
+    adBusy = value;
+    [titleScreen, modeScreen, gameScreen].forEach(screen => { screen.inert = value || screen.hidden; });
+    document.querySelectorAll('dialog').forEach(dialog => { dialog.inert = value; });
+  }
+  function renderAds() {
+    const eligible = A.supported && E.canRewardCut(state);
+    const button = $('reward-cut-button'), note = $('reward-cut-note');
+    button.hidden = !eligible || state.over;
+    gameScreen.classList.toggle('ad-offer-visible', !button.hidden);
+    note.hidden = button.hidden;
+    resultReward.hidden = !eligible || !state.over;
+    resultAdNote.hidden = resultReward.hidden;
+    const label = adBusy ? t('광고 여는 중…') : t('광고 보고 자르기 +1회');
+    button.querySelector('span:last-child').textContent = label;
+    resultReward.textContent = label;
+    button.disabled = resultReward.disabled = adBusy || !A.status.rewardedReady;
+    const message = A.status.rewardedReady ? t('한 판에 한 번 사용할 수 있어요.') : t('지금은 광고를 사용할 수 없어요. 잠시 후 다시 확인해 주세요.');
+    note.textContent = resultAdNote.textContent = message;
+    $('ad-privacy-button').hidden = !A.supported || !A.status.privacyRequired;
+    scheduleBoardFit();
+  }
+  function receiveAdReward(receipt) {
+    if (!receipt || typeof receipt.roundId !== 'string' || typeof receipt.token !== 'string') return;
+    const current = !state.challenge && state.adRoundId === receipt.roundId;
+    const original = current ? state : classicState;
+    if (original.adRoundId !== receipt.roundId) {
+      // The old round was deliberately replaced; never credit a different game.
+      A.acknowledge(receipt.token); return;
+    }
+    const next = E.rewardCut(original);
+    if (next) {
+      classicState = next;
+      if (current) {
+        state = next; save();
+        $('gameover-dialog').close(); selected = null; hovered = null; cutPicking = false;
+        render(); setHint(t('자르기 1회를 받았어요!'), false, true);
+        announce(t('자르기 1회를 받았어요!'));
+      } else write(SAVE_KEY, JSON.stringify(next));
+    }
+    const saved = readJSON(SAVE_KEY);
+    // Do not discard the native receipt until the updated round is saved.
+    if (saved?.adRoundId === receipt.roundId && saved.rewardedCutUsed) A.acknowledge(receipt.token);
+  }
+  async function watchForCut() {
+    if (adBusy || lock || !A.supported || !A.status.rewardedReady || !E.canRewardCut(state)) return;
+    cancelDrag(); save();
+    setAdBusy(true); renderAds();
+    try {
+      const result = await A.reward(state.adRoundId);
+      if (result.status === 'unavailable') announce(t('광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      else if (result.status === 'dismissed') announce(t('보상을 받으려면 광고 시청을 완료해 주세요.'));
+    } finally { setAdBusy(false); renderAds(); }
+  }
+  A.on('status', renderAds);
+  A.on('reward', receiveAdReward);
+  A.on('shown', message => {
+    if (!['rewarded', 'interstitial'].includes(message.format)) return;
+    adPolicy = P.shown(adPolicy, Date.now(), message.format);
+    write(AD_POLICY_KEY, JSON.stringify(adPolicy));
+  });
   function updateSound() {
     const b = $('sound-button');
     b.setAttribute('aria-pressed', String(sound));
@@ -239,7 +314,7 @@
       item.append(label, value, bar); container.append(item);
     });
   }
-  function render() { renderBoard(); renderTray(); renderStats(); renderChallenge(); defaultHint(); }
+  function render() { renderBoard(); renderTray(); renderStats(); renderChallenge(); renderAds(); defaultHint(); }
   function selectSlot(slot, keyboard = false) {
     if (lock || state.over || !state.tray[slot] || anyDialog()) return false;
     selected = slot; keyboardMode = keyboard; hovered = null;
@@ -510,6 +585,7 @@
     if (target) commit(target.row, target.col);
   });
   document.addEventListener('keydown', event => {
+    if (adBusy) { event.preventDefault(); return; }
     if (anyDialog() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!modeScreen.hidden) {
       if (event.key === 'Escape') { event.preventDefault(); returnToTitle(); }
@@ -550,21 +626,39 @@
       event.preventDefault(); commit(cursor.row, cursor.col);
     }
   });
-  function showGameOver() {
-    if (gameScreen.hidden || !state.over) return;
+  async function showGameOver() {
+    if (adBusy || gameScreen.hidden || !state.over || anyDialog()) return;
+    const ended = state, result = E.challengeStatus(state);
+    if (!state.adEndHandled) {
+      state.adEndHandled = true; save();
+      // Failures/retries never trigger an interstitial. A recoverable classic
+      // round offers its optional reward without an additional forced ad.
+      if (A.supported && (!result || result.status === 'won')) {
+        const decision = P.finishRound(adPolicy, Date.now(), {
+          rewarded: state.rewardedCutUsed === true, recoverable: E.canRewardCut(state)
+        });
+        adPolicy = decision.state; write(AD_POLICY_KEY, JSON.stringify(adPolicy));
+        if (decision.eligible && A.status.interstitialReady) {
+          setAdBusy(true);
+          try { await A.interstitial(state.adRoundId); } finally { setAdBusy(false); }
+        }
+      }
+    }
+    if (state !== ended || gameScreen.hidden || !state.over || anyDialog()) return;
     if (state.challenge) { if (!anyDialog()) showChallengeResult(); return; }
     $('final-score').textContent = formatNumber(state.score); $('final-lines').textContent = state.lines;
     $('final-combo').textContent = `${state.maxCombo}×`;
     $('record-message').textContent = state.score > initialBest ? t('새로운 최고 기록이에요!') : t('최고 기록 {score}', { score: formatNumber(best) });
-    if (!anyDialog()) { $('gameover-dialog').showModal(); playTone('over'); }
+    if (!anyDialog()) { renderAds(); $('gameover-dialog').showModal(); playTone('over'); }
   }
   function activate(next) {
+    if (adBusy) return;
     clearTimeout(endTimer); clearTimeout(unlockTimer); clearTimeout(hintTimer); clearTimeout(gainTimer);
     clearTimeout(cutAnimationTimer); pendingCut = null; cutEdit = null;
     cleanDrag(); document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
     state = next; initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false; cutPicking = false;
     $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
-    board.removeAttribute('aria-activedescendant'); save(); render(); board.focus({ preventScroll: true });
+    board.removeAttribute('aria-activedescendant'); save(); render(); fitGameBoard(); board.focus({ preventScroll: true });
     const challenge = E.challengeStatus(state);
     announce(challenge ? `${t(challenge.stage.title)}. ${t(challenge.stage.subtitle)} ${t('남은 배치 {count}회.', { count: challenge.movesLeft })}` : t('클래식 모드입니다. 블록을 선택하세요.'));
     if (state.over) endTimer = setTimeout(showGameOver, 150);
@@ -689,7 +783,7 @@
   }
   const showHelp = () => { cancelDrag(); $('rules-dialog').showModal(); };
   $('options-button').addEventListener('click', () => {
-    if (gameScreen.hidden || anyDialog()) return;
+    if (adBusy || gameScreen.hidden || anyDialog()) return;
     cancelDrag(); $('options-dialog').showModal();
   });
   $('start-game-button').addEventListener('click', showModeSelection);
@@ -698,6 +792,7 @@
   $('choose-challenge').addEventListener('click', () => enterGame(true));
   $('title-help-button').addEventListener('click', showHelp);
   $('help-button').addEventListener('click', showHelp);
+  $('privacy-policy-button').addEventListener('click', () => $('privacy-policy-dialog').showModal());
   $('sound-button').addEventListener('click', () => { sound = !sound; write(SOUND_KEY, String(sound)); updateSound(); if (sound) playTone('place'); });
   $('new-game-button').addEventListener('click', () => {
     if (lock || document.querySelector('dialog[open]:not(#options-dialog)')) return;
@@ -727,17 +822,28 @@
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
   $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);
+  $('reward-cut-button').addEventListener('click', watchForCut);
+  resultReward.addEventListener('click', watchForCut);
+  $('ad-privacy-button').addEventListener('click', async () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    try { await A.privacy(); } finally { setAdBusy(false); renderAds(); }
+  });
   $('cut-dialog').addEventListener('close', () => {
     if (pendingCut) finishCut();
     else if (cutEdit) { cutEdit = null; selected = null; hovered = null; render(); }
   });
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
-  document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.addEventListener('cancel', event => { if (adBusy) event.preventDefault(); });
+    dialog.addEventListener('click', event => {
+    if (adBusy) return;
     const rect = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
-  }));
+    });
+  });
   // Settings/help can cover a delayed result; reveal it after the last dialog closes.
-  ['rules-dialog', 'options-dialog'].forEach(id => $(id).addEventListener('close', () => {
+  ['rules-dialog', 'options-dialog', 'privacy-policy-dialog'].forEach(id => $(id).addEventListener('close', () => {
     if (state.over && !anyDialog()) showGameOver();
   }));
   document.querySelectorAll('[data-language-select]').forEach(select => select.addEventListener('change', () => {
@@ -753,5 +859,6 @@
       }
     } catch { /* Standalone file viewers may not support history updates. */ }
   }));
-  save(); render(); renderModeSelection(); updateSound();
+  save(); render(); renderModeSelection(); updateSound(); A.start();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) A.refresh(); });
 })();

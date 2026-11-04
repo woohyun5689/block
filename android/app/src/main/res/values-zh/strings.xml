@@ -4,4 +4,6 @@
     <string name="reload_message">请重新打开游戏。已保存的进度会保留。</string>
     <string name="reload">重新打开</string>
     <string name="close">关闭</string>
+    <string name="age_title">请选择年龄段。信息仅保存在此设备上，所有人都能体验相同的游戏。</string>
+    <string-array name="age_groups"><item>未满13岁</item><item>13至17岁</item><item>18岁及以上</item><item>不愿透露</item></string-array>
 </resources>

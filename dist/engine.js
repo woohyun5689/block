@@ -154,6 +154,18 @@
   function canCut(state) {
     return state.cutsLeft > 0 && state.tray.some(piece => cutOptions(piece).length > 0);
   }
+  function canRewardCut(state) {
+    return !state.challenge && state.rewardedCutUsed !== true && state.cutsLeft === 0 &&
+      state.tray.some(piece => cutOptions(piece).length > 0) && canContinue({ ...state, cutsLeft: 1 });
+  }
+  function rewardCut(state) {
+    if (!canRewardCut(state)) return null;
+    const next = copy(state);
+    next.rewardedCutUsed = true;
+    next.cutsLeft++;
+    updateOver(next);
+    return next;
+  }
   function canContinue(state) {
     if (hasMoves(state.board, state.tray)) return true;
     if (state.cutsLeft <= 0 || !state.board.some(row => row.includes(0))) return false;
@@ -245,7 +257,11 @@
     if (value.tray.reduce((sum, piece) => sum + (getShape(piece)?.cells.length || 0), 0) > 27) return false;
     if (!['score', 'lines', 'moves', 'combo', 'misses', 'maxCombo'].every(k => Number.isSafeInteger(value[k]) && value[k] >= 0)) return false;
     const rewardInterval = value.version === 4 ? LEGACY_CUT_REWARD_SCORE : CUT_REWARD_SCORE;
-    const cutBudget = CUTS_PER_GAME + (value.version >= 4 ? Math.floor(value.score / rewardInterval) : 0);
+    if (value.rewardedCutUsed !== undefined && typeof value.rewardedCutUsed !== 'boolean') return false;
+    if (value.rewardedCutUsed && (value.version !== 5 || value.challenge)) return false;
+    if (value.adRoundId !== undefined && (typeof value.adRoundId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(value.adRoundId))) return false;
+    if (value.adEndHandled !== undefined && typeof value.adEndHandled !== 'boolean') return false;
+    const cutBudget = CUTS_PER_GAME + (value.version >= 4 ? Math.floor(value.score / rewardInterval) : 0) + (value.rewardedCutUsed ? 1 : 0);
     if (value.version >= 2 && (!Number.isSafeInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > cutBudget)) return false;
     if (value.version === 3) {
       const challenge = value.challenge, stage = challengeMap.get(challenge?.id);
@@ -277,6 +293,6 @@
     return next;
   }
   return { SIZE, CUTS_PER_GAME, CUT_REWARD_SCORE, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
-    canContinue, canCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
+    canContinue, canCut, canRewardCut, rewardCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
     CHALLENGES, CHAPTERS, CHAPTER_SIZE, unlockedChallenge, newChallenge, challengeStatus };
 });

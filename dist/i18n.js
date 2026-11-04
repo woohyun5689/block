@@ -18,6 +18,16 @@
   ];
   // Korean source text is the fallback key. Placeholders are reordered per language.
   const messages = [
+    ['개인정보처리방침', 'Privacy policy', 'プライバシーポリシー', '隐私政策'],
+    ['닫기', 'Close', '閉じる', '关闭'],
+    ['광고 보고 자르기 +1회', 'Watch ad · +1 cut', '広告を見てカット＋1回', '观看广告 · 切割+1次'],
+    ['한 판에 한 번 사용할 수 있어요.', 'Available once per game.', '1ゲームにつき1回使えます。', '每局可使用一次。'],
+    ['광고 개인정보 설정', 'Ad privacy choices', '広告のプライバシー設定', '广告隐私设置'],
+    ['광고 여는 중…', 'Opening ad…', '広告を開いています…', '正在打开广告…'],
+    ['지금은 광고를 사용할 수 없어요. 잠시 후 다시 확인해 주세요.', 'Ad unavailable. Please check again shortly.', '現在、広告を利用できません。しばらくしてからお試しください。', '广告暂不可用，请稍后再试。'],
+    ['자르기 1회를 받았어요!', 'You received 1 extra cut!', 'カットを1回獲得しました！', '已获得1次额外切割！'],
+    ['광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 'The ad could not load. Please try again later.', '広告を読み込めませんでした。しばらくしてからお試しください。', '广告加载失败，请稍后再试。'],
+    ['보상을 받으려면 광고 시청을 완료해 주세요.', 'Finish watching the ad to receive the reward.', '報酬を受け取るには広告を最後までご覧ください。', '完整观看广告即可获得奖励。'],
     ['언어', 'Language', '言語', '语言'],
     ['언어 선택', 'Choose language', '言語を選択', '选择语言'],
     ['언어를 변경했어요.', 'Language updated.', '言語を変更しました。', '语言已更改。'],

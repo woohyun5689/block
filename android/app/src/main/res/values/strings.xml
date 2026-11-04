@@ -4,4 +4,6 @@
     <string name="reload_message">Please reopen the game. Your saved progress will be kept.</string>
     <string name="reload">Reopen</string>
     <string name="close">Close</string>
+    <string name="age_title">Choose your age group. It stays on this device. Everyone can play the same game.</string>
+    <string-array name="age_groups"><item>Under 13</item><item>13–17</item><item>18 or older</item><item>Prefer not to say</item></string-array>
 </resources>

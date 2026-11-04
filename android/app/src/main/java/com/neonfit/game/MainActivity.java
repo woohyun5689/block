@@ -18,6 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
@@ -33,13 +34,15 @@ public final class MainActivity extends Activity {
     private static final String APP_URL = "https://" + APP_HOST + "/assets/index.html";
     private static final int BACKGROUND = Color.rgb(8, 13, 33);
     private WebView webView;
+    private AdsController ads;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled") // Only the bundled, offline game can load.
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FrameLayout root = new FrameLayout(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -67,6 +70,9 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         webView.setWebChromeClient(new WebChromeClient());
+        FrameLayout bannerHost = new FrameLayout(this);
+        bannerHost.setBackgroundColor(BACKGROUND);
+        ads = new AdsController(this, webView, bannerHost);
 
         WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -86,7 +92,8 @@ public final class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 return !"https".equals(url.getScheme()) || !APP_HOST.equals(url.getHost())
-                        || !"/assets/index.html".equals(url.getPath());
+                        || !("/assets/index.html".equals(url.getPath())
+                        || (!request.isForMainFrame() && "/assets/privacy.html".equals(url.getPath())));
             }
 
             @Override
@@ -96,6 +103,7 @@ public final class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (ads != null) ads.destroy();
                 ((ViewGroup) view.getParent()).removeView(view);
                 view.destroy();
                 webView = null;
@@ -109,8 +117,12 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        root.addView(webView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Separate layout rows: the banner never covers the board or controls.
+        root.addView(webView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        int initialBannerHeight = Math.round(62 * getResources().getDisplayMetrics().density);
+        root.addView(bannerHost, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, initialBannerHeight));
         setContentView(root);
         root.requestApplyInsets();
 
@@ -119,6 +131,28 @@ public final class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         webView.loadUrl(APP_URL);
+        startWithAgeScreen();
+    }
+
+    private void startWithAgeScreen() {
+        android.content.SharedPreferences audience = getSharedPreferences("neonfit.audience.v1", MODE_PRIVATE);
+        if (audience.contains("ageGroup")) {
+            ads.start();
+            return;
+        }
+        String[] labels = getResources().getStringArray(R.array.age_groups);
+        String[] values = {"under13", "13to17", "18plus", "unknown"};
+        // No preselected answer, incentive, or age-dependent game restriction.
+        // Store only a broad age band on the device, never a birth date.
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.age_title)
+                .setSingleChoiceItems(labels, -1, (dialog, index) -> {
+                    audience.edit().putString("ageGroup", values[index]).apply();
+                    dialog.dismiss();
+                    ads.start();
+                })
+                .setCancelable(false)
+                .show();
     }
 
     private String readBackScript() {
@@ -134,6 +168,7 @@ public final class MainActivity extends Activity {
     }
 
     private void handleBack() {
+        if (ads != null && ads.isShowing()) return;
         if (webView == null) {
             moveTaskToBack(true);
             return;
@@ -152,9 +187,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (ads != null) ads.onPause();
         if (webView != null) {
             webView.onPause();
-            webView.pauseTimers();
+            // pauseTimers() pauses every WebView in the process, including AdMob.
         }
         super.onPause();
     }
@@ -163,13 +199,14 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) {
-            webView.resumeTimers();
             webView.onResume();
         }
+        if (ads != null) ads.onResume();
     }
 
     @Override
     protected void onDestroy() {
+        if (ads != null) ads.destroy();
         if (webView != null) {
             ((ViewGroup) webView.getParent()).removeView(webView);
             webView.destroy();
