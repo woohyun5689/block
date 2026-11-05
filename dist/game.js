@@ -7,9 +7,9 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
   const titleScreen = $('title-screen'), modeScreen = $('mode-select-screen'), gameScreen = $('game-screen');
-  const gameHeader = gameScreen.querySelector('.site-header'), gameLayout = gameScreen.querySelector('.layout');
+  const gameLayout = gameScreen.querySelector('.layout');
   const boardWrap = board.parentElement;
-  let boardFitFrame = 0;
+  const V = window.NeonViewport;
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
   const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
@@ -38,7 +38,8 @@
   function unlockedStage() {
     return E.unlockedChallenge(progress);
   }
-  let stagePage = 0;
+  const STAGES_PER_PAGE = 4;
+  let stagePage = 0, stageCardPage = 0;
   let best = Math.max(0, Number(read(BEST_KEY)) || 0);
   if (!Number.isSafeInteger(best)) best = 0;
   let sound = read(SOUND_KEY) === 'true', state, selected = null, cursor = { row: 0, col: 0 };
@@ -68,33 +69,17 @@
   const cellAt = (r, c) => cells[r * E.SIZE + c];
   const announce = message => { $('announcer').textContent = message; };
   const anyDialog = () => !!document.querySelector('dialog[open]');
-  function scheduleBoardFit() {
-    if (!boardFitFrame) boardFitFrame = requestAnimationFrame(() => { boardFitFrame = 0; fitGameBoard(); });
-  }
-  function fitGameBoard() {
+  function scheduleBoardFit() { V.schedule(); }
+  function fitGameBoard(viewport) {
     if (gameScreen.hidden || drag) return;
-    if (!state.challenge && !A.supported && $('reward-cut-button').hidden) {
-      gameScreen.style.removeProperty('--fit-board-size');
-      return;
-    }
-    // Android's banner occupies a separate row outside the WebView. Its shorter
-    // viewport is measured here for both Classic and Challenge modes.
-    const viewportHeight = window.visualViewport?.height || window.innerHeight;
-    const otherHeight = gameLayout.getBoundingClientRect().bottom
-      - gameScreen.getBoundingClientRect().top - boardWrap.getBoundingClientRect().height;
+    const viewportHeight = viewport?.height || window.visualViewport?.height || innerHeight;
+    // Work in layout coordinates: the surface may already be visually scaled.
+    const otherHeight = gameLayout.offsetTop + gameLayout.offsetHeight - boardWrap.offsetHeight;
     const width = boardWrap.parentElement.clientWidth;
-    // Very short/zoomed screens can scroll rather than losing controls or
-    // shrinking the eight-by-eight board below a usable size.
-    const size = `${Math.floor(Math.min(width, Math.max(192, viewportHeight - otherHeight - 1)))}px`;
-    if (gameScreen.style.getPropertyValue('--fit-board-size') !== size) {
-      gameScreen.style.setProperty('--fit-board-size', size);
-    }
+    const size = Math.floor(Math.min(width, Math.max(192, viewportHeight - otherHeight - 4))) + 'px';
+    if (gameScreen.style.getPropertyValue('--fit-board-size') !== size) gameScreen.style.setProperty('--fit-board-size', size);
   }
-  const gameResizeObserver = new ResizeObserver(scheduleBoardFit);
-  gameResizeObserver.observe(gameHeader);
-  gameResizeObserver.observe(gameLayout);
-  window.addEventListener('resize', scheduleBoardFit);
-  window.visualViewport?.addEventListener('resize', scheduleBoardFit);
+  V.beforeFit(fitGameBoard);
   function save() {
     ensureRoundId(state);
     if (state.challenge) {
@@ -450,21 +435,22 @@
     const effects = $('effects'); effects.replaceChildren();
     if (reduceMotion) return;
     const bounds = effects.getBoundingClientRect();
+    const scaleX = bounds.width / effects.clientWidth, scaleY = bounds.height / effects.clientHeight;
     [['rows', true], ['cols', false]].forEach(([axis, horizontal]) => {
       result.cleared[axis].forEach(index => {
         const first = cellAt(horizontal ? index : 0, horizontal ? 0 : index).getBoundingClientRect();
         const last = cellAt(horizontal ? index : E.SIZE - 1, horizontal ? E.SIZE - 1 : index).getBoundingClientRect();
         const beam = document.createElement('span'); beam.className = 'clear-sweep';
         Object.assign(beam.style, horizontal
-          ? { left: `${first.left - bounds.left}px`, top: `${first.top - bounds.top + first.height / 2}px`, width: `${last.right - first.left}px`, height: '2px' }
-          : { left: `${first.left - bounds.left + first.width / 2}px`, top: `${first.top - bounds.top}px`, width: '2px', height: `${last.bottom - first.top}px` });
+          ? { left: `${(first.left - bounds.left) / scaleX}px`, top: `${(first.top - bounds.top + first.height / 2) / scaleY}px`, width: `${(last.right - first.left) / scaleX}px`, height: '2px' }
+          : { left: `${(first.left - bounds.left + first.width / 2) / scaleX}px`, top: `${(first.top - bounds.top) / scaleY}px`, width: '2px', height: `${(last.bottom - first.top) / scaleY}px` });
         beam.addEventListener('animationend', () => beam.remove(), { once: true }); effects.append(beam);
       });
     });
     result.cleared.cells.forEach(([r, c], i) => {
       const rect = cellAt(r, c).getBoundingClientRect(), el = document.createElement('span');
       el.className = `effect-cell color-${result.oldBoard[r][c] || result.color}`;
-      Object.assign(el.style, { left: `${rect.left - bounds.left}px`, top: `${rect.top - bounds.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, animationDelay: `${i * .009}s` });
+      Object.assign(el.style, { left: `${(rect.left - bounds.left) / scaleX}px`, top: `${(rect.top - bounds.top) / scaleY}px`, width: `${rect.width / scaleX}px`, height: `${rect.height / scaleY}px`, animationDelay: `${i * .009}s` });
       el.addEventListener('animationend', () => el.remove(), { once: true }); effects.append(el);
     });
     const label = document.createElement('div'); label.className = 'celebration';
@@ -510,8 +496,8 @@
   }
   function geometry() {
     const rect = board.getBoundingClientRect(), first = cellAt(0, 0).getBoundingClientRect();
-    const gap = parseFloat(getComputedStyle(board).gap) || 0;
-    return { rect, unit: first.width, step: first.width + gap, gap };
+    const step = cellAt(0, 1).getBoundingClientRect().left - first.left;
+    return { rect, unit: first.width, step, gap: step - first.width };
   }
   function pointerCell(event) {
     const { rect, step } = geometry();
@@ -522,6 +508,7 @@
     const piece = state.tray[selected]; if (!piece || !drag) return;
     const shape = E.getShape(piece), { rect, unit, step, gap } = geometry();
     if (!ghost.firstChild) ghost.append(pieceElement(piece, unit));
+    ghost.firstChild.style.gap = `${gap}px`;
     const width = shape.cols * step - gap, height = shape.rows * step - gap;
     const left = event.clientX - width / 2, top = event.clientY - height / 2 - (drag.touch ? 66 : 12);
     ghost.style.transform = `translate(${left}px, ${top}px)`; ghost.classList.add('visible');
@@ -539,7 +526,9 @@
     const button = event.target.closest('[data-slot]');
     if (!button || button.disabled) return;
     const slot = Number(button.dataset.slot);
-    if (cutPicking) { event.preventDefault(); openCut(slot); return; }
+    // Open on the completed click so its pointerup cannot hit a newly shown
+    // dialog button at the same screen coordinates.
+    if (cutPicking) return;
     if (!selectSlot(slot)) return;
     event.preventDefault();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null };
@@ -565,7 +554,7 @@
   window.addEventListener('blur', cancelDrag);
   window.addEventListener('resize', cancelDrag);
   tray.addEventListener('click', event => {
-    if (event.detail !== 0) return;
+    if (anyDialog() || (event.detail !== 0 && !cutPicking)) return;
     const button = event.target.closest('[data-slot]');
     if (button && !button.disabled) {
       if (cutPicking) openCut(Number(button.dataset.slot));
@@ -671,6 +660,7 @@
     cancelDrag(); selected = null; cutPicking = false; render();
     const currentIndex = E.CHALLENGES.findIndex(stage => stage.id === state.challenge?.id);
     stagePage = Math.floor(Math.max(0, currentIndex < 0 ? unlockedStage() : currentIndex) / E.CHAPTER_SIZE);
+    stageCardPage = Math.floor(Math.max(0, currentIndex < 0 ? unlockedStage() : currentIndex) % E.CHAPTER_SIZE / STAGES_PER_PAGE);
     renderStages(); $('stages-dialog').showModal();
   }
   function renderStages() {
@@ -693,8 +683,13 @@
     $('chapter-description').textContent = t(chapter.description);
     $('chapter-progress').textContent = `${t('{count} / {total} 클리어', { count: stages.filter(stage => progress[stage.id]).length, total: stages.length })} · ★ ${stages.reduce((sum, stage) => sum + (progress[stage.id]?.stars || 0), 0)} / ${stages.length * 3}`;
     $('chapter-position').textContent = t('{count} / {total} 챕터', { count: stagePage + 1, total: E.CHAPTERS.length });
-    stages.forEach((stage, localIndex) => {
-      const index = start + localIndex;
+    const pageStart = stageCardPage * STAGES_PER_PAGE;
+    const pageCount = Math.ceil(stages.length / STAGES_PER_PAGE);
+    $('stages-prev').disabled = stageCardPage === 0;
+    $('stages-next').disabled = stageCardPage === pageCount - 1;
+    $('stages-page').textContent = (stageCardPage + 1) + ' / ' + pageCount;
+    stages.slice(pageStart, pageStart + STAGES_PER_PAGE).forEach((stage, localIndex) => {
+      const index = start + pageStart + localIndex;
       const record = progress[stage.id], current = state.challenge?.id === stage.id;
       const button = document.createElement('button'); button.className = 'stage-card';
       button.id = `stage-card-${index}`;
@@ -716,16 +711,18 @@
       });
       list.append(button);
     });
-    list.scrollTop = 0;
+    scheduleBoardFit();
   }
   function changeChapter(page) {
-    stagePage = Math.max(0, Math.min(E.CHAPTERS.length - 1, page));
+    stagePage = Math.max(0, Math.min(E.CHAPTERS.length - 1, page)); stageCardPage = 0;
     renderStages(); announce(`${t(E.CHAPTERS[stagePage].title)}. ${$('chapter-progress').textContent}`);
   }
   function jumpToStage(index) {
-    changeChapter(Math.floor(index / E.CHAPTER_SIZE));
+    stagePage = Math.floor(index / E.CHAPTER_SIZE);
+    stageCardPage = Math.floor(index % E.CHAPTER_SIZE / STAGES_PER_PAGE);
+    renderStages();
     const button = $(`stage-card-${index}`);
-    button?.focus({ preventScroll: true }); button?.scrollIntoView({ block: 'nearest' });
+    button?.focus({ preventScroll: true });
   }
   function showChallengeResult() {
     const result = E.challengeStatus(state);
@@ -749,7 +746,7 @@
   }
   function showScreen(screen) {
     [titleScreen, modeScreen, gameScreen].forEach(item => { item.hidden = item !== screen; item.inert = item !== screen; });
-    window.scrollTo(0, 0);
+    scheduleBoardFit();
   }
   function renderModeSelection() {
     const stars = Object.values(progress).reduce((sum, record) => sum + record.stars, 0);
@@ -807,6 +804,8 @@
     }
   });
   $('stage-select-button').addEventListener('click', showStages);
+  $('stages-prev').addEventListener('click', () => { stageCardPage = Math.max(0, stageCardPage - 1); renderStages(); });
+  $('stages-next').addEventListener('click', () => { stageCardPage = Math.min(Math.ceil(E.CHAPTER_SIZE / STAGES_PER_PAGE) - 1, stageCardPage + 1); renderStages(); });
   $('chapter-prev').addEventListener('click', () => changeChapter(stagePage - 1));
   $('chapter-next').addEventListener('click', () => changeChapter(stagePage + 1));
   $('chapter-select').addEventListener('change', event => changeChapter(Number(event.target.value)));
@@ -835,11 +834,16 @@
   });
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(dialog => {
+    let backdropPressed = false;
+    const onBackdrop = event => {
+      const rect = dialog.getBoundingClientRect();
+      return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+    };
+    dialog.addEventListener('pointerdown', event => { backdropPressed = onBackdrop(event); });
     dialog.addEventListener('cancel', event => { if (adBusy) event.preventDefault(); });
     dialog.addEventListener('click', event => {
-    if (adBusy) return;
-    const rect = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+      const dismiss = backdropPressed && onBackdrop(event); backdropPressed = false;
+      if (!adBusy && dismiss) dialog.close();
     });
   });
   // Settings/help can cover a delayed result; reveal it after the last dialog closes.
@@ -850,6 +854,8 @@
     if (!I.setLanguage(select.value)) return;
     // Refresh labels in place; changing language never resets or reloads a game.
     render(); renderModeSelection(); updateSound(); save();
+    if ($('stages-dialog').open) renderStages();
+    scheduleBoardFit();
     announce(t('언어를 변경했어요.'));
     try {
       const url = new URL(location.href);
@@ -859,6 +865,6 @@
       }
     } catch { /* Standalone file viewers may not support history updates. */ }
   }));
-  save(); render(); renderModeSelection(); updateSound(); A.start();
+  save(); render(); renderModeSelection(); updateSound(); A.start(); V.fit();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) A.refresh(); });
 })();

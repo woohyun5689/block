@@ -61,6 +61,8 @@ public final class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setBackgroundColor(BACKGROUND);
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
