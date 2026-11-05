@@ -18,6 +18,9 @@
   ];
   // Korean source text is the fallback key. Placeholders are reordered per language.
   const messages = [
+    ['다음', 'Next', '次へ', '下一步'],
+    ['재도전', 'Retry', '再挑戦', '重试'],
+    ['목록', 'Stages', '一覧', '关卡'],
     ['개인정보처리방침', 'Privacy policy', 'プライバシーポリシー', '隐私政策'],
     ['닫기', 'Close', '閉じる', '关闭'],
     ['광고 보고 자르기 +1회', 'Watch ad · +1 cut', '広告を見てカット＋1回', '观看广告 · 切割+1次'],
@@ -114,6 +117,14 @@
     ['확정할 때만 컷 1회를 사용해요.', 'Uses 1 cut only when confirmed.', '確定したときだけ1回消費します。', '确认时才消耗1次切割。'],
     ['취소', 'Cancel', 'キャンセル', '取消'],
     ['레이저 컷 · 1회', 'Cut · 1 use', 'カット・1回', '切割 · 1次'],
+    ['연결선 다시 선택', 'Choose another cut', 'カット位置を選び直す', '重新选择切割线'],
+    ['블록 선택', 'Pieces', 'ピース選択', '选择方块'],
+    ['게임판', 'Board', 'ゲーム盤', '棋盘'],
+    ['이전 조각', 'Previous pieces', '前のピース', '上一组方块'],
+    ['다음 조각', 'Next pieces', '次のピース', '下一组方块'],
+    ['{count}개 남음', '{count} left', '残り{count}個', '剩余{count}个'],
+    ['목표', 'Goals', '目標', '目标'],
+    ['도전 목표', 'Challenge goals', 'チャレンジ目標', '挑战目标'],
     ['이전 페이지', 'Previous page', '前のページ', '上一页'],
     ['다음 페이지', 'Next page', '次のページ', '下一页'],
     ['스테이지 페이지', 'Stage pages', 'ステージのページ', '关卡分页'],

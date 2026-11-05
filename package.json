@@ -1,6 +1,6 @@
 {
   "name": "block-blaster",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "description": "A dependency-free HTML5 block puzzle in Korean, English, Japanese, and Simplified Chinese.",
   "scripts": {

@@ -104,14 +104,14 @@
 
   <div id="game-screen" hidden inert>
   <header class="site-header">
-    <button class="options-button" id="options-button" aria-haspopup="dialog" aria-controls="options-dialog"><svg aria-hidden="true"><use href="#i-settings"/></svg>옵션</button>
+    <button class="options-button" id="options-button" aria-haspopup="dialog" aria-controls="options-dialog"><svg aria-hidden="true"><use href="#i-settings"/></svg><span class="sr-only">옵션</span></button>
   </header>
 
   <main class="layout">
     <section class="game-section" aria-label="네온핏 게임">
       <p class="save-warning" id="save-warning" role="status" hidden></p>
       <section class="challenge-panel" id="challenge-panel" aria-label="현재 챌린지" hidden>
-        <div class="challenge-heading"><div><span class="eyebrow" id="stage-number">CH 01 · STAGE 001 / 200</span><h1 id="stage-title">교차 점화 001</h1></div><button class="stage-select-button" id="stage-select-button">스테이지 <svg><use href="#i-arrow"/></svg></button></div>
+        <div class="challenge-heading"><div><span class="eyebrow" id="stage-number">CH 01 · STAGE 001 / 200</span><h1 id="stage-title">교차 점화 001</h1></div><button class="stage-select-button" id="goals-button">목표</button><button class="stage-select-button" id="stage-select-button">스테이지 <svg><use href="#i-arrow"/></svg></button></div>
         <div class="challenge-mission"><div id="challenge-goals"></div><div class="moves-counter" id="moves-counter"><span>남은 배치</span><strong id="moves-left">9</strong><span id="moves-total">/ 9회</span></div></div>
         <p class="challenge-tip" id="challenge-tip"></p>
         <p class="challenge-tip" id="challenge-update-note" role="status" hidden>더 어려워진 새 퍼즐로 다시 시작해요. 획득한 별과 열린 스테이지는 그대로예요.</p>
@@ -122,13 +122,13 @@
           <div class="best-score"><span class="stat-label"><svg><use href="#i-cup"/></svg><span id="best-label">최고 기록</span></span><strong id="best-score">0</strong></div>
           <div class="combo-badge" id="combo-badge" aria-label="현재 콤보 0"><svg><use href="#i-bolt"/></svg><span>COMBO<strong id="combo-value">×0</strong></span></div>
         </div>
-        <div class="board-wrap">
+        <div class="board-space"><div class="board-wrap">
           <div id="board" role="grid" aria-label="8행 8열 게임판. 블록을 선택하고 방향키로 이동한 뒤 Enter로 배치하세요." aria-describedby="controls-note" tabindex="0"></div>
           <div class="board-welcome" id="board-welcome" aria-hidden="true"><span class="welcome-spark"><svg><use href="#i-spark"/></svg></span><strong>빛을 쌓아, 한 줄을 완성하세요.</strong><span>아래 블록을 끌어다 놓으면 시작!</span></div>
           <div id="effects" aria-hidden="true"></div>
         </div>
-        <div class="tray-frame"><div class="tray-header"><span class="tray-label">다음 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><div class="tray" id="tray" aria-label="배치할 블록과 조각"></div></div>
-        <button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><span class="cut-counter"><b id="cuts-left">3</b><span id="cuts-total">회</span></span></button>
+        </div><div class="tray-frame"><div class="tray-header"><span class="tray-label">다음 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><div class="tray-bank"><button id="tray-prev" class="tray-page" aria-label="이전 조각" hidden>←</button><div class="tray" id="tray" aria-label="배치할 블록과 조각"></div><button id="tray-next" class="tray-page" aria-label="다음 조각" hidden>→</button></div></div>
+        <button class="secondary-button pieces-toggle" id="pieces-toggle">블록 선택</button><button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><span class="cut-counter"><b id="cuts-left">3</b><span id="cuts-total">회</span></span></button>
         <button class="reward-cut-button" id="reward-cut-button" hidden><span class="ad-label" translate="no">AD</span><span>광고 보고 자르기 +1회</span></button>
         <p class="ad-note" id="reward-cut-note" hidden>한 판에 한 번 사용할 수 있어요.</p>
         <div class="game-hint" id="game-hint" role="status" hidden></div>
@@ -140,6 +140,7 @@
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
 
+  <dialog id="goals-dialog" aria-labelledby="goals-title"><div class="dialog-top"><h2 id="goals-title">도전 목표</h2><button class="icon-button close-dialog" aria-label="닫기">×</button></div><div id="goals-detail"></div><p id="goals-tip"></p><button class="primary-button close-dialog">계속 플레이</button></dialog>
   <dialog id="privacy-policy-dialog" aria-labelledby="privacy-policy-title"><div class="options-heading"><h2 id="privacy-policy-title">개인정보처리방침</h2><button class="icon-button close-dialog" aria-label="닫기">×</button></div><iframe src="privacy.html" title="개인정보처리방침" scrolling="no"></iframe></dialog>
   <dialog id="options-dialog" aria-labelledby="options-title">
     <div class="options-heading"><h2 id="options-title">옵션</h2><button class="icon-button close-dialog" aria-label="옵션 닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
@@ -161,7 +162,7 @@
     <details class="score-rules"><summary>이 버전의 점수와 콤보</summary><p>배치한 칸당 <b>10점</b> + <b>100 × 동시에 지운 줄 수² × 현재 콤보</b>. 보드를 전부 비우면 <b>300점</b>을 더 받아요.</p><p>줄을 지울 때마다 콤보가 1씩 증가해요. 줄을 지우지 않고 3번 연속 배치하면 콤보가 초기화돼요. 시간 제한은 없어요.</p><p>Block Blast의 핵심 규칙을 참고한 독립 구현입니다. 점수와 블록 생성 방식은 이 버전의 자체 규칙이에요. <a href="https://play.google.com/store/apps/details?id=com.block.juggle&hl=ko" target="_blank" rel="noopener noreferrer">공식 게임 설명 ↗</a></p></details>
     <button class="primary-button close-dialog">좋아요, 시작할게요 <svg><use href="#i-arrow"/></svg></button>
   </dialog>
-  <dialog id="cut-dialog" aria-labelledby="cut-title"><div class="dialog-top"><span class="eyebrow">LASER CUT</span><button class="icon-button close-dialog" aria-label="자르기 취소"><svg><use href="#i-close"/></svg></button></div><h2 id="cut-title">레이저 컷</h2><p class="dialog-lead">자르고 싶은 연결선을 누르세요.<br>두 조각의 모양을 미리 볼 수 있어요.</p><div class="cut-workspace"><div class="cut-editor"><span class="editor-label" aria-hidden="true">CUT & FIT</span><div id="cut-grid" role="group" aria-label="자를 연결선 선택"></div></div><div class="cut-results"><div class="cut-result-heading"><span>자른 뒤의 두 조각</span><span id="cut-piece-count">미리보기</span></div><div id="cut-preview" aria-live="polite"><p>연결선을 눌러 결과를 확인하세요.</p></div><p class="cut-cost" id="cut-cost">확정할 때만 컷 1회를 사용해요.</p></div></div><div class="dialog-actions"><button class="secondary-button close-dialog">취소</button><button class="primary-button" id="confirm-cut" disabled><svg><use href="#i-cut"/></svg>레이저 컷 · 1회</button></div></dialog>
+  <dialog id="cut-dialog" aria-labelledby="cut-title"><div class="dialog-top"><span class="eyebrow">LASER CUT</span><button class="icon-button" id="cut-step-back" aria-label="연결선 다시 선택">←</button><button class="icon-button close-dialog" aria-label="자르기 취소"><svg><use href="#i-close"/></svg></button></div><h2 id="cut-title">레이저 컷</h2><p class="dialog-lead">자르고 싶은 연결선을 누르세요.<br>두 조각의 모양을 미리 볼 수 있어요.</p><div class="cut-workspace"><div class="cut-editor"><span class="editor-label" aria-hidden="true">CUT & FIT</span><div id="cut-grid" role="group" aria-label="자를 연결선 선택"></div></div><div class="cut-results"><div class="cut-result-heading"><span>자른 뒤의 두 조각</span><span id="cut-piece-count">미리보기</span></div><div id="cut-preview" aria-live="polite"><p>연결선을 눌러 결과를 확인하세요.</p></div><p class="cut-cost" id="cut-cost">확정할 때만 컷 1회를 사용해요.</p></div></div><div class="dialog-actions"><button class="secondary-button close-dialog">취소</button><button class="primary-button" id="confirm-cut" disabled><svg><use href="#i-cut"/></svg>레이저 컷 · 1회</button></div></dialog>
   <dialog id="stages-dialog" aria-labelledby="stages-title">
     <div class="dialog-top"><span class="eyebrow">THE NEON CHALLENGE</span><button class="icon-button close-dialog" aria-label="스테이지 선택 닫기"><svg><use href="#i-close"/></svg></button></div>
     <h2 id="stages-title">200개의 빛을 향해.</h2><p class="dialog-lead">20개씩, 10개의 챕터. 한 수씩 다음 도전을 열어보세요.</p>

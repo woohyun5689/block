@@ -7,8 +7,10 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), tray = $('tray'), ghost = $('drag-ghost');
   const titleScreen = $('title-screen'), modeScreen = $('mode-select-screen'), gameScreen = $('game-screen');
-  const gameLayout = gameScreen.querySelector('.layout');
-  const boardWrap = board.parentElement;
+  const boardWrap = board.parentElement, boardSpace = boardWrap.parentElement;
+  gameScreen.querySelector('.site-header').prepend(gameScreen.querySelector('.scoreboard'));
+  let trayPage = 0; const TRAY_PAGE_SIZE = 3;
+  const compactPieces = () => matchMedia('(max-width:599px) and (max-height:420px)').matches;
   const V = window.NeonViewport;
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
   const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
@@ -26,7 +28,7 @@
   $('play-again').before(resultReward);
   const resultAdNote = document.createElement('p');
   resultAdNote.className = 'ad-note'; resultAdNote.id = 'result-ad-note'; resultAdNote.hidden = true;
-  resultReward.after(resultAdNote);
+  $('gameover-dialog').querySelector('.dialog-body').append(resultAdNote);
   const progress = {};
   const savedProgress = readJSON(PROGRESS_KEY);
   E.CHALLENGES.forEach(stage => {
@@ -38,7 +40,7 @@
   function unlockedStage() {
     return E.unlockedChallenge(progress);
   }
-  const STAGES_PER_PAGE = 4;
+  let STAGES_PER_PAGE = 4;
   let stagePage = 0, stageCardPage = 0;
   let best = Math.max(0, Number(read(BEST_KEY)) || 0);
   if (!Number.isSafeInteger(best)) best = 0;
@@ -70,14 +72,27 @@
   const announce = message => { $('announcer').textContent = message; };
   const anyDialog = () => !!document.querySelector('dialog[open]');
   function scheduleBoardFit() { V.schedule(); }
-  function fitGameBoard(viewport) {
-    if (gameScreen.hidden || drag) return;
-    const viewportHeight = viewport?.height || window.visualViewport?.height || innerHeight;
-    // Work in layout coordinates: the surface may already be visually scaled.
-    const otherHeight = gameLayout.offsetTop + gameLayout.offsetHeight - boardWrap.offsetHeight;
-    const width = boardWrap.parentElement.clientWidth;
-    const size = Math.floor(Math.min(width, Math.max(192, viewportHeight - otherHeight - 4))) + 'px';
-    if (gameScreen.style.getPropertyValue('--fit-board-size') !== size) gameScreen.style.setProperty('--fit-board-size', size);
+  function fitGameBoard() {
+    if (!gameScreen.hidden && !drag) {
+      const size = Math.max(1, Math.floor(Math.min(boardSpace.clientWidth, boardSpace.clientHeight))) + 'px';
+      if (gameScreen.style.getPropertyValue('--fit-board-size') !== size) gameScreen.style.setProperty('--fit-board-size', size);
+    }
+    if ($('cut-dialog').open) {
+      const grid = $('cut-grid'), editor = grid.parentElement, style = getComputedStyle(editor);
+      const rows = Number(grid.style.getPropertyValue('--rows')), cols = Number(grid.style.getPropertyValue('--cols'));
+      const gap = 12, width = editor.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24;
+      const height = editor.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 16;
+      const unit = Math.max(6, Math.floor(Math.min(40, (width - gap * (cols - 1)) / cols, (height - gap * (rows - 1)) / rows)));
+      grid.style.setProperty('--cut-unit', unit + 'px'); grid.style.setProperty('--cut-gap', gap + 'px');
+    }
+    const list = $('stage-list');
+    if ($('stages-dialog').open && list.clientHeight) {
+      const columns = list.clientWidth < 270 ? 1 : 2;
+      const rows = Math.max(1, Math.min(2, Math.floor((list.clientHeight + 8) / (innerHeight <= 450 ? 104 : 168))));
+      list.style.setProperty('--stage-columns', columns); list.style.setProperty('--stage-rows', rows);
+      const count = columns * rows;
+      if (count !== STAGES_PER_PAGE) { const start = stageCardPage * STAGES_PER_PAGE; STAGES_PER_PAGE = count; stageCardPage = Math.floor(start / count); renderStages(); }
+    }
   }
   V.beforeFit(fitGameBoard);
   function save() {
@@ -207,11 +222,16 @@
     $('board-welcome').classList.toggle('hidden', !!state.challenge || state.moves > 0 || selected !== null);
   }
   function renderTray() {
+    $('pieces-toggle').textContent = t(gameScreen.dataset.showPieces === 'true' ? '게임판' : '블록 선택');
     const activeSlot = document.activeElement?.dataset?.slot;
     tray.replaceChildren();
     tray.classList.toggle('expanded', state.tray.length > 3);
     tray.classList.toggle('cut-picking', cutPicking);
-    state.tray.forEach((piece, i) => {
+    const slots = state.tray.map((piece, i) => ({piece, i})).filter(item => item.piece || state.tray.length <= 3);
+    const count = Math.max(1, Math.ceil(slots.length / TRAY_PAGE_SIZE)); trayPage = Math.min(trayPage, count - 1);
+    $('tray-prev').hidden = $('tray-next').hidden = count === 1;
+    $('tray-prev').disabled = trayPage === 0; $('tray-next').disabled = trayPage === count - 1;
+    slots.slice(trayPage * TRAY_PAGE_SIZE, (trayPage + 1) * TRAY_PAGE_SIZE).forEach(({piece, i}) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'tray-slot'; button.dataset.slot = i;
       if (!piece) { button.disabled = true; button.classList.add('used'); button.setAttribute('aria-label', t('{slot}번 블록 사용 완료', { slot: i + 1 })); }
@@ -235,7 +255,7 @@
     });
     if (activeSlot !== undefined) tray.querySelector(`[data-slot="${activeSlot}"]:not(:disabled)`)?.focus({ preventScroll: true });
     const left = state.tray.filter(Boolean).length;
-    $('tray-count').textContent = t('{count}개 남음 · 모두 놓으면 다음 세트', { count: left });
+    $('tray-count').textContent = count > 1 ? t('{count}개 남음', {count:left}) + ' · ' + (trayPage + 1) + ' / ' + count : t('{count}개 남음', {count:left});
   }
   function renderStats() {
     $('score').textContent = formatNumber(state.score);
@@ -302,6 +322,8 @@
   function render() { renderBoard(); renderTray(); renderStats(); renderChallenge(); renderAds(); defaultHint(); }
   function selectSlot(slot, keyboard = false) {
     if (lock || state.over || !state.tray[slot] || anyDialog()) return false;
+    gameScreen.dataset.showPieces = 'false';
+    if (keyboard) trayPage = Math.floor(state.tray.map((piece, i) => ({piece,i})).filter(item => item.piece || state.tray.length <= 3).findIndex(item => item.i === slot) / TRAY_PAGE_SIZE);
     selected = slot; keyboardMode = keyboard; hovered = null;
     renderBoard(); renderTray(); defaultHint();
     const available = E.placements(state.board, state.tray[slot]);
@@ -319,6 +341,7 @@
     if (cutPicking) { cutPicking = false; render(); return; }
     if (selected !== null && E.cutOptions(state.tray[selected]).length > 0) { openCut(selected); return; }
     selected = null; cutPicking = true; keyboardMode = false; render();
+    gameScreen.dataset.showPieces = 'true'; $('pieces-toggle').textContent = t('게임판'); scheduleBoardFit();
     announce(t('자를 블록을 선택하세요. 남은 컷 {count}회입니다.', { count: state.cutsLeft }));
   }
   function openCut(slot) {
@@ -327,6 +350,8 @@
     const options = E.cutOptions(piece);
     if (!options.length) { setHint(t('이 블록에는 두 조각으로 나눌 연결선이 없어요.'), true, true); return; }
     cleanDrag(); cutPicking = false; selected = slot; hovered = null; keyboardMode = false;
+    $('cut-dialog').dataset.shapeLayout = shape.cols > shape.rows ? 'wide' : 'tall';
+    delete $('cut-dialog').dataset.preview;
     cutEdit = { slot, axis: null, at: null };
     render();
     const grid = $('cut-grid'); grid.replaceChildren(); grid.className = `color-${piece.color}`;
@@ -359,6 +384,7 @@
     if (!cutEdit || pendingCut) return;
     const pieces = E.splitPiece(state.tray[cutEdit.slot], axis, at);
     if (!pieces) return;
+    $('cut-dialog').dataset.preview = 'true';
     cutEdit.axis = axis; cutEdit.at = at;
     $('cut-grid').classList.toggle('cut-vertical', axis === 'vertical');
     $('cut-grid').classList.toggle('cut-horizontal', axis === 'horizontal');
@@ -528,7 +554,7 @@
     const slot = Number(button.dataset.slot);
     // Open on the completed click so its pointerup cannot hit a newly shown
     // dialog button at the same screen coordinates.
-    if (cutPicking) return;
+    if (cutPicking || compactPieces()) return;
     if (!selectSlot(slot)) return;
     event.preventDefault();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null };
@@ -554,7 +580,7 @@
   window.addEventListener('blur', cancelDrag);
   window.addEventListener('resize', cancelDrag);
   tray.addEventListener('click', event => {
-    if (anyDialog() || (event.detail !== 0 && !cutPicking)) return;
+    if (anyDialog() || (event.detail !== 0 && !cutPicking && !compactPieces())) return;
     const button = event.target.closest('[data-slot]');
     if (button && !button.disabled) {
       if (cutPicking) openCut(Number(button.dataset.slot));
@@ -646,6 +672,7 @@
     clearTimeout(cutAnimationTimer); pendingCut = null; cutEdit = null;
     cleanDrag(); document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
     state = next; initialBest = best; selected = null; hovered = null; keyboardMode = false; lock = false; cutPicking = false;
+    gameScreen.dataset.showPieces = 'false'; trayPage = 0;
     $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
     board.removeAttribute('aria-activedescendant'); save(); render(); fitGameBoard(); board.focus({ preventScroll: true });
     const challenge = E.challengeStatus(state);
@@ -739,7 +766,14 @@
     $('result-moves').textContent = t('{used} / {total}회', { used: state.moves, total: result.stage.moves });
     $('result-score').textContent = formatNumber(state.score);
     $('star-guide').textContent = won ? t('★★★ {three}회 이내 · ★★ {two}회 이내 · 컷은 배치 횟수에서 제외', { three: result.stage.par, two: result.stage.par + 1 }) : t(result.stage.hint);
-    $('challenge-next').textContent = won ? last ? t('전체 스테이지 보기') : chapterEnd ? t('다음 챕터로 →') : t('다음 스테이지 →') : t('다시 도전');
+    const actionLabel = (id, full, short) => {
+      const button = $(id), longLabel = document.createElement('span'), shortLabel = document.createElement('span');
+      longLabel.className = 'full-action-label'; shortLabel.className = 'compact-action-label';
+      longLabel.textContent = full; shortLabel.textContent = short; button.setAttribute('aria-label', full); button.replaceChildren(longLabel, shortLabel);
+    };
+    actionLabel('challenge-next', won ? last ? t('전체 스테이지 보기') : chapterEnd ? t('다음 챕터로 →') : t('다음 스테이지 →') : t('다시 도전'), t(won ? last ? '목록' : '다음' : '재도전'));
+    actionLabel('challenge-retry', t('다시 도전'), t('재도전'));
+    actionLabel('challenge-stages', t('스테이지 선택'), t('목록'));
     $('challenge-retry').hidden = !won;
     $('challenge-result-dialog').showModal(); playTone(won ? 'clear' : 'over');
     announce(won ? t('{title} 클리어. 별 {count}개 획득.', { title: t(result.stage.title), count: result.stars }) : $('challenge-result-message').textContent);
@@ -803,6 +837,16 @@
       $('restart-dialog').showModal();
     }
   });
+  $('goals-button').addEventListener('click', () => {
+    const result = E.challengeStatus(state); if (!result || anyDialog()) return;
+    renderGoals($('goals-detail'), result.goals); $('goals-tip').textContent = t(result.stage.hint); $('goals-dialog').showModal();
+  });
+  $('pieces-toggle').addEventListener('click', () => {
+    gameScreen.dataset.showPieces = String(gameScreen.dataset.showPieces !== 'true');
+    $('pieces-toggle').textContent = t(gameScreen.dataset.showPieces === 'true' ? '게임판' : '블록 선택'); scheduleBoardFit();
+  });
+  $('tray-prev').addEventListener('click', () => { if (!lock && !drag) { trayPage = Math.max(0, trayPage - 1); renderTray(); } });
+  $('tray-next').addEventListener('click', () => { if (!lock && !drag) { trayPage++; renderTray(); } });
   $('stage-select-button').addEventListener('click', showStages);
   $('stages-prev').addEventListener('click', () => { stageCardPage = Math.max(0, stageCardPage - 1); renderStages(); });
   $('stages-next').addEventListener('click', () => { stageCardPage = Math.min(Math.ceil(E.CHAPTER_SIZE / STAGES_PER_PAGE) - 1, stageCardPage + 1); renderStages(); });
@@ -821,6 +865,7 @@
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
   $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);
+  $('cut-step-back').addEventListener('click', () => { delete $('cut-dialog').dataset.preview; scheduleBoardFit(); });
   $('reward-cut-button').addEventListener('click', watchForCut);
   resultReward.addEventListener('click', watchForCut);
   $('ad-privacy-button').addEventListener('click', async () => {
