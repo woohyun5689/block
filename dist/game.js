@@ -56,7 +56,8 @@
   if (!challengeState?.challenge || E.CHALLENGES.findIndex(stage => stage.id === challengeState.challenge.id) > unlockedStage()) challengeState = null;
   best = Math.max(best, classicState.score);
   state = read(MODE_KEY) === 'challenge' ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
-  const cells = [];
+  const cells = [], previewCells = new Set(), boardValues = [];
+  let boardLanguage = '', dragFrame = 0, dragPoint = null;
   for (let r = 0; r < E.SIZE; r++) {
     const row = document.createElement('div');
     row.className = 'grid-row'; row.setAttribute('role', 'row');
@@ -213,12 +214,19 @@
     return el;
   }
   function renderBoard() {
+    clearPreview();
+    const language = document.documentElement.lang;
     cells.forEach((cell, i) => {
       const r = Math.floor(i / E.SIZE), c = i % E.SIZE, value = state.board[r][c];
-      cell.className = value ? `cell filled color-${value}` : 'cell';
-      cell.setAttribute('aria-label', t('{row}행 {col}열, {cell}', { row: r + 1, col: c + 1, cell: value ? t('{color} 블록', { color: t(colorNames[value]) }) : t('빈칸') }));
-      cell.setAttribute('aria-selected', 'false');
+      const classes = value ? `cell filled color-${value}` : 'cell';
+      if (cell.className !== classes) cell.className = classes;
+      if (boardValues[i] !== value || boardLanguage !== language) {
+        cell.setAttribute('aria-label', t('{row}행 {col}열, {cell}', { row: r + 1, col: c + 1, cell: value ? t('{color} 블록', { color: t(colorNames[value]) }) : t('빈칸') }));
+        boardValues[i] = value;
+      }
+      if (cell.getAttribute('aria-selected') !== 'false') cell.setAttribute('aria-selected', 'false');
     });
+    boardLanguage = language;
     $('board-welcome').classList.toggle('hidden', !!state.challenge || state.moves > 0 || selected !== null);
   }
   function renderTray() {
@@ -438,23 +446,34 @@
     if (state.over) { clearTimeout(endTimer); endTimer = setTimeout(showGameOver, 330); }
   }
   function clearPreview() {
-    renderBoard(); hovered = null; board.removeAttribute('aria-activedescendant');
+    // A pointer move only touches the previous preview, not all 64 tiles and
+    // their translated accessibility labels.
+    previewCells.forEach(cell => {
+      const value = state.board[Number(cell.dataset.row)][Number(cell.dataset.col)];
+      cell.className = value ? `cell filled color-${value}` : 'cell';
+      if (cell.getAttribute('aria-selected') !== 'false') cell.setAttribute('aria-selected', 'false');
+    });
+    previewCells.clear(); hovered = null; board.removeAttribute('aria-activedescendant');
   }
   function showPreview(row, col) {
     if (selected === null || !state.tray[selected]) return;
     if (hovered && hovered.row === row && hovered.col === col) return;
-    renderBoard(); hovered = { row, col };
+    clearPreview(); hovered = { row, col };
     const piece = state.tray[selected], shape = E.getShape(piece);
     const valid = E.canPlace(state.board, piece, row, col);
     shape.cells.forEach(([r, c]) => {
       if (r + row < 0 || r + row >= 8 || c + col < 0 || c + col >= 8) return;
       const cell = cellAt(r + row, c + col);
+      previewCells.add(cell);
       if (!state.board[r + row][c + col]) cell.classList.add(`color-${piece.color}`);
       cell.classList.add(valid ? 'preview' : 'invalid'); cell.setAttribute('aria-selected', 'true');
     });
-    if (valid) E.preview(state.board, piece, row, col).cells.forEach(([r, c]) => cellAt(r, c).classList.add('will-clear'));
+    if (valid) E.preview(state.board, piece, row, col).cells.forEach(([r, c]) => {
+      const cell = cellAt(r, c); previewCells.add(cell); cell.classList.add('will-clear');
+    });
     if (keyboardMode && row >= 0 && row < 8 && col >= 0 && col < 8) {
-      cellAt(row, col).classList.add('keyboard-target'); board.setAttribute('aria-activedescendant', `cell-${row}-${col}`);
+      const cell = cellAt(row, col); previewCells.add(cell);
+      cell.classList.add('keyboard-target'); board.setAttribute('aria-activedescendant', `cell-${row}-${col}`);
     }
   }
   function celebrate(result) {
@@ -462,28 +481,39 @@
     if (reduceMotion) return;
     const bounds = effects.getBoundingClientRect();
     const scaleX = bounds.width / effects.clientWidth, scaleY = bounds.height / effects.clientHeight;
+    // Read geometry together before inserting animated elements. Interleaving
+    // each tile's layout read with a DOM write forced repeated layouts on phones.
+    const rects = new Map();
+    const rectAt = (r, c) => {
+      const index = r * E.SIZE + c;
+      if (!rects.has(index)) rects.set(index, cellAt(r, c).getBoundingClientRect());
+      return rects.get(index);
+    };
+    result.cleared.cells.forEach(([r, c]) => rectAt(r, c));
+    const fragment = document.createDocumentFragment();
     [['rows', true], ['cols', false]].forEach(([axis, horizontal]) => {
       result.cleared[axis].forEach(index => {
-        const first = cellAt(horizontal ? index : 0, horizontal ? 0 : index).getBoundingClientRect();
-        const last = cellAt(horizontal ? index : E.SIZE - 1, horizontal ? E.SIZE - 1 : index).getBoundingClientRect();
+        const first = rectAt(horizontal ? index : 0, horizontal ? 0 : index);
+        const last = rectAt(horizontal ? index : E.SIZE - 1, horizontal ? E.SIZE - 1 : index);
         const beam = document.createElement('span'); beam.className = 'clear-sweep';
         Object.assign(beam.style, horizontal
           ? { left: `${(first.left - bounds.left) / scaleX}px`, top: `${(first.top - bounds.top + first.height / 2) / scaleY}px`, width: `${(last.right - first.left) / scaleX}px`, height: '2px' }
           : { left: `${(first.left - bounds.left + first.width / 2) / scaleX}px`, top: `${(first.top - bounds.top) / scaleY}px`, width: '2px', height: `${(last.bottom - first.top) / scaleY}px` });
-        beam.addEventListener('animationend', () => beam.remove(), { once: true }); effects.append(beam);
+        beam.addEventListener('animationend', () => beam.remove(), { once: true }); fragment.append(beam);
       });
     });
     result.cleared.cells.forEach(([r, c], i) => {
-      const rect = cellAt(r, c).getBoundingClientRect(), el = document.createElement('span');
+      const rect = rectAt(r, c), el = document.createElement('span');
       el.className = `effect-cell color-${result.oldBoard[r][c] || result.color}`;
       Object.assign(el.style, { left: `${(rect.left - bounds.left) / scaleX}px`, top: `${(rect.top - bounds.top) / scaleY}px`, width: `${rect.width / scaleX}px`, height: `${rect.height / scaleY}px`, animationDelay: `${i * .009}s` });
-      el.addEventListener('animationend', () => el.remove(), { once: true }); effects.append(el);
+      el.addEventListener('animationend', () => el.remove(), { once: true }); fragment.append(el);
     });
     const label = document.createElement('div'); label.className = 'celebration';
     const main = document.createElement('div'), small = document.createElement('small');
     main.textContent = result.allClear ? 'ALL CLEAR!' : result.cleared.count > 1 ? `${result.cleared.count} LINES!` : state.combo > 1 ? `COMBO ×${state.combo}` : 'NICE!';
-    small.textContent = `+${formatNumber(result.gained)}`; label.append(main, small); effects.append(label);
+    small.textContent = `+${formatNumber(result.gained)}`; label.append(main, small); fragment.append(label);
     label.addEventListener('animationend', () => label.remove(), { once: true });
+    effects.append(fragment);
   }
   function commit(row, col) {
     if (selected === null || lock || state.over || anyDialog()) return false;
@@ -532,18 +562,29 @@
   }
   function updateDrag(event) {
     const piece = state.tray[selected]; if (!piece || !drag) return;
-    const shape = E.getShape(piece), { rect, unit, step, gap } = geometry();
-    if (!ghost.firstChild) ghost.append(pieceElement(piece, unit));
-    ghost.firstChild.style.gap = `${gap}px`;
+    // Fitting is suspended during the gesture; resize/rotation cancels it.
+    // Keep these reads out of the per-frame paint path.
+    const shape = drag.shape ||= E.getShape(piece);
+    const { rect, unit, step, gap } = drag.geometry ||= geometry();
+    if (!ghost.firstChild) {
+      const element = pieceElement(piece, unit); element.style.gap = `${gap}px`; ghost.append(element);
+    }
     const width = shape.cols * step - gap, height = shape.rows * step - gap;
     const left = event.clientX - width / 2, top = event.clientY - height / 2 - (drag.touch ? 66 : 12);
-    ghost.style.transform = `translate(${left}px, ${top}px)`; ghost.classList.add('visible');
+    ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`; ghost.classList.add('visible');
     drag.candidate = { row: Math.round((top - rect.top) / step), col: Math.round((left - rect.left) / step) };
     showPreview(drag.candidate.row, drag.candidate.col);
   }
+  function flushDrag() {
+    dragFrame = 0;
+    const point = dragPoint; dragPoint = null;
+    if (point && drag) updateDrag(point);
+  }
   function cleanDrag() {
-    if (drag && tray.hasPointerCapture?.(drag.id)) tray.releasePointerCapture(drag.id);
-    drag = null; ghost.classList.remove('visible'); ghost.replaceChildren();
+    cancelAnimationFrame(dragFrame); dragFrame = 0; dragPoint = null;
+    const pointer = drag?.id; drag = null;
+    if (pointer !== undefined && tray.hasPointerCapture?.(pointer)) tray.releasePointerCapture(pointer);
+    ghost.classList.remove('visible'); ghost.replaceChildren();
     tray.querySelector('.dragging')?.classList.remove('dragging');
     scheduleBoardFit();
   }
@@ -557,17 +598,23 @@
     if (cutPicking || compactPieces()) return;
     if (!selectSlot(slot)) return;
     event.preventDefault();
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch', candidate: null, viewportWidth: innerWidth, viewportHeight: innerHeight };
     tray.setPointerCapture(event.pointerId);
   });
   window.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
-    event.preventDefault(); drag.moved = true; keyboardMode = false;
-    tray.querySelector(`[data-slot="${selected}"]`)?.classList.add('dragging'); updateDrag(event);
+    event.preventDefault(); keyboardMode = false;
+    if (!drag.moved) { drag.moved = true; tray.querySelector(`[data-slot="${selected}"]`)?.classList.add('dragging'); }
+    dragPoint = { clientX: event.clientX, clientY: event.clientY };
+    if (!dragFrame) dragFrame = requestAnimationFrame(flushDrag);
   }, { passive: false });
   window.addEventListener('pointerup', event => {
     if (!drag || event.pointerId !== drag.id) return;
+    if (drag.viewportWidth !== innerWidth || drag.viewportHeight !== innerHeight) { cancelDrag(); return; }
+    // The finger may lift before the pending frame. Always use the release
+    // coordinates, including a quick flick across the final cell boundary.
+    if (drag.moved) updateDrag(event);
     const wasMoved = drag.moved, candidate = drag.candidate;
     cleanDrag(); if (wasMoved) ignoreClickUntil = performance.now() + 180;
     if (wasMoved && candidate) {
@@ -575,10 +622,19 @@
       if (!success) clearPreview();
     }
   });
-  function cancelDrag() { cleanDrag(); clearPreview(); }
+  function cancelDrag() {
+    // Releasing after a resize/lost capture can still dispatch a click on the
+    // board. It must not turn a cancelled gesture into a tap placement.
+    if (drag) ignoreClickUntil = performance.now() + 180;
+    cleanDrag(); clearPreview();
+  }
   window.addEventListener('pointercancel', cancelDrag);
+  tray.addEventListener('lostpointercapture', event => { if (drag && event.pointerId === drag.id) cancelDrag(); });
   window.addEventListener('blur', cancelDrag);
   window.addEventListener('resize', cancelDrag);
+  window.visualViewport?.addEventListener('resize', cancelDrag);
+  window.visualViewport?.addEventListener('scroll', cancelDrag);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDrag(); });
   tray.addEventListener('click', event => {
     if (anyDialog() || (event.detail !== 0 && !cutPicking && !compactPieces())) return;
     const button = event.target.closest('[data-slot]');

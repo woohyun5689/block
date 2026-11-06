@@ -1,4 +1,8 @@
-param([switch]$InitializeUploadKey, [switch]$SkipBuild)
+param(
+    [switch]$InitializeUploadKey,
+    [switch]$SkipBuild,
+    [ValidateSet('test', 'live')][string]$AdsMode = 'test'
+)
 $ErrorActionPreference = 'Stop'
 $taskProject = Split-Path $PSScriptRoot -Parent
 $taskTools = Join-Path (Split-Path $taskProject -Parent) '.android-tools'
@@ -32,7 +36,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Upload key generation failed; retain directory for recovery.' }
     } else {
         if (-not (Test-Path -LiteralPath $taskSecret)) { throw 'Existing key requires its original password file.' }
-        $taskSecure = Get-Content -LiteralPath $taskSecret -Raw | ConvertTo-SecureString
+        $taskSecure = (Get-Content -LiteralPath $taskSecret -Raw).Trim() | ConvertTo-SecureString
         $taskPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($taskSecure)
         try { $env:NEONFIT_SIGNING_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($taskPtr) }
         finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($taskPtr) }
@@ -40,15 +44,18 @@ try {
     if (-not $SkipBuild) {
         Push-Location (Join-Path $taskProject 'android')
         try {
-            & .\gradlew.bat --no-daemon --console=plain bundleRelease lintRelease
+            & .\gradlew.bat --no-daemon --console=plain "-PneonfitAdsMode=$AdsMode" bundleRelease lintRelease
             if ($LASTEXITCODE -ne 0) { throw 'Release build or lint failed.' }
         } finally { Pop-Location }
     }
     $taskVersion = (Get-Content -LiteralPath (Join-Path $taskProject 'package.json') -Raw | ConvertFrom-Json).version
     $taskOutputDirectory = Join-Path $taskProject 'artifacts\android'
     New-Item -ItemType Directory -Path $taskOutputDirectory -Force | Out-Null
-    $taskOutput = Join-Path $taskOutputDirectory ('neon-fit-' + $taskVersion + '-release.aab')
-    Copy-Item -LiteralPath (Join-Path $taskProject 'android\app\build\outputs\bundle\release\app-release.aab') -Destination $taskOutput -Force
+    $taskBundle = Join-Path $taskProject 'android\app\build\outputs\bundle\release\app-release.aab'
+    # Inspect the actual bundle, including when -SkipBuild reuses an older build.
+    & (Join-Path $PSScriptRoot 'verify-android-ads.ps1') -Artifact $taskBundle -AdsMode $AdsMode
+    $taskOutput = Join-Path $taskOutputDirectory ('neon-fit-' + $taskVersion + '-' + $AdsMode + '-ads.aab')
+    Copy-Item -LiteralPath $taskBundle -Destination $taskOutput -Force
     & (Join-Path $env:JAVA_HOME 'bin\jarsigner.exe') -keystore $taskKey -storepass:env NEONFIT_SIGNING_PASSWORD -keypass:env NEONFIT_SIGNING_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 $taskOutput $taskAlias
     if ($LASTEXITCODE -ne 0) { throw 'Release bundle signing failed.' }
     & (Join-Path $env:JAVA_HOME 'bin\jarsigner.exe') -verify $taskOutput
@@ -58,6 +65,7 @@ try {
     $taskHash = (Get-FileHash -LiteralPath $taskOutput -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -LiteralPath ($taskOutput + '.sha256') -Value ($taskHash + '  ' + [IO.Path]::GetFileName($taskOutput)) -Encoding ascii
     Get-Item -LiteralPath $taskOutput | Select-Object FullName,Length,LastWriteTime
+    Write-Output "AdMob mode: $AdsMode"
     Write-Output 'Upload key stays outside the repository; its password is protected with Windows DPAPI.'
 } finally {
     foreach ($taskName in $taskOldEnvironment.Keys) { [Environment]::SetEnvironmentVariable($taskName, $taskOldEnvironment[$taskName], 'Process') }

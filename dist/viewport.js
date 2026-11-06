@@ -153,8 +153,16 @@
     }
   });
   const observer = new ResizeObserver(schedule);
-  document.querySelectorAll('#title-screen, #mode-select-screen, #game-screen, dialog').forEach(element => observer.observe(element));
-  new MutationObserver(schedule).observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['hidden','open','lang']});
+  document.querySelectorAll('#title-screen, #mode-select-screen, #game-screen, .board-space, dialog, .dialog-body').forEach(element => observer.observe(element));
+  new MutationObserver(records => {
+    // Drag ghosts, tile previews, particles and status announcements cannot
+    // change the available viewport. Observing them caused fitting work on
+    // every touch move and on every particle removal.
+    if (records.some(record => {
+      const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+      return !element?.closest('#board, #effects, #drag-ghost, #announcer, #score-gain, #game-hint');
+    })) schedule();
+  }).observe(root, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['hidden','open','lang']});
   window.addEventListener('resize', schedule); window.visualViewport?.addEventListener('resize', schedule); window.visualViewport?.addEventListener('scroll', schedule);
   document.addEventListener('load', schedule, true); document.addEventListener('toggle', schedule, true);
   document.addEventListener('wheel', event => { if (!event.ctrlKey) event.preventDefault(); }, {passive:false});

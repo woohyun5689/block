@@ -130,8 +130,10 @@
         </div><div class="tray-frame"><div class="tray-header"><span class="tray-label">다음 블록</span><span id="tray-count">3개를 모두 놓으면 다음 세트</span></div><div class="tray-bank"><button id="tray-prev" class="tray-page" aria-label="이전 조각" hidden>←</button><div class="tray" id="tray" aria-label="배치할 블록과 조각"></div><button id="tray-next" class="tray-page" aria-label="다음 조각" hidden>→</button></div></div>
         <button class="secondary-button pieces-toggle" id="pieces-toggle">블록 선택</button><button class="cut-button" id="cut-button" title="블록 자르기 (C)"><svg><use href="#i-cut"/></svg><span id="cut-button-label">블록 자르기</span><span class="cut-counter"><b id="cuts-left">3</b><span id="cuts-total">회</span></span></button>
         <button class="reward-cut-button" id="reward-cut-button" hidden><span class="ad-label" translate="no">AD</span><span>광고 보고 자르기 +1회</span></button>
-        <p class="ad-note" id="reward-cut-note" hidden>한 판에 한 번 사용할 수 있어요.</p>
-        <div class="game-hint" id="game-hint" role="status" hidden></div>
+        <div class="game-feedback">
+          <p class="ad-note" id="reward-cut-note" hidden>한 판에 한 번 사용할 수 있어요.</p>
+          <div class="game-hint" id="game-hint" role="status" hidden></div>
+        </div>
       </div>
       <p class="sr-only" id="controls-note">블록을 끌어 놓거나 선택한 뒤 칸을 누르세요. 키보드: 1–9 블록 선택, 방향키 이동, Enter 배치, C 자르기, Esc 취소.</p>
     </section>

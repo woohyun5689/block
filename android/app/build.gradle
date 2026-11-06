@@ -2,21 +2,28 @@ plugins {
     id 'com.android.application'
 }
 
+// Play test tracks also use release builds. Live ads require an explicit opt-in.
+def releaseAdsMode = providers.gradleProperty('neonfitAdsMode').getOrElse('test')
+if (!(releaseAdsMode in ['test', 'live'])) {
+    throw new GradleException('neonfitAdsMode must be test or live')
+}
+
 android {
     namespace 'com.neonfit.game'
     compileSdk 36
     buildToolsVersion '35.0.0'
 
     defaultConfig {
-        applicationId 'com.neonfit.game'
+        applicationId 'com.klwolf.neonfit'
         minSdk 26
         targetSdk 36
-        versionCode 12
-        versionName '1.2.6'
-        manifestPlaceholders = [admobAppId: 'ca-app-pub-4920604043815237~9917039886']
-        buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-4920604043815237/3292133818"'
-        buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-4920604043815237/9098607226"'
-        buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-4920604043815237/2765520201"'
+        versionCode 14
+        versionName '1.2.8'
+        manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+        buildConfigField 'boolean', 'USE_TEST_ADS', 'true'
+        buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-3940256099942544/5224354917"'
+        buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-3940256099942544/1033173712"'
+        buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-3940256099942544/9214589741"'
     }
 
     // Package the current web game directly, avoiding stale copied assets.
@@ -29,11 +36,14 @@ android {
     }
 
     buildTypes {
-        debug {
-            // Google demo inventory only: testing cannot generate live impressions.
-            buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-3940256099942544/5224354917"'
-            buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-3940256099942544/1033173712"'
-            buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-3940256099942544/9214589741"'
+        release {
+            if (releaseAdsMode == 'live') {
+                manifestPlaceholders = [admobAppId: 'ca-app-pub-4920604043815237~9917039886']
+                buildConfigField 'boolean', 'USE_TEST_ADS', 'false'
+                buildConfigField 'String', 'REWARDED_AD_UNIT', '"ca-app-pub-4920604043815237/3292133818"'
+                buildConfigField 'String', 'INTERSTITIAL_AD_UNIT', '"ca-app-pub-4920604043815237/9098607226"'
+                buildConfigField 'String', 'BANNER_AD_UNIT', '"ca-app-pub-4920604043815237/2765520201"'
+            }
         }
     }
 

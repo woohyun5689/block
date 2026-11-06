@@ -1,6 +1,38 @@
 # 네온핏 Android APK
 
-`dist/`의 최신 게임 파일 전체를 포함하는 Android 앱입니다. 게임은 오프라인으로 플레이할 수 있고 광고에는 인터넷이 필요합니다. 웹 게임 파일을 수정한 뒤 다시 빌드하면 APK에 바로 반영됩니다. 패키지는 `com.neonfit.game`, 버전은 `1.2.3`(versionCode 9)입니다. 앱 이름은 기기 언어에 따라 네온핏 / NEON FIT / ネオンフィット / 霓虹拼图로 표시합니다.
+`dist/`의 최신 게임 파일 전체를 포함하는 Android 앱입니다. 게임은 오프라인으로 플레이할 수 있고 광고에는 인터넷이 필요합니다. 웹 게임 파일을 수정한 뒤 다시 빌드하면 앱에 반영됩니다. 배포 패키지는 `com.klwolf.neonfit`, 현재 소스 버전은 `1.2.8`(versionCode 14)입니다. 2026-11-05 확인한 Play 내부·비공개 테스트 배포 버전은 `1.2.4`(versionCode 10)이며 새 번들을 빌드하는 것만으로 Play 배포가 갱신되지는 않습니다. Java namespace는 `com.neonfit.game`을 유지합니다. 이전 개발용 APK와는 설치 ID가 달라 두 앱이 별도로 설치되며 기존 기기 기록을 자동 이전하지 않습니다. 앱 이름은 기기 언어에 따라 네온핏 / NEON FIT / ネオンフィット / 霓虹拼图로 표시합니다.
+
+## 모바일 안정성 — 1.2.8
+
+안내·자르기·보상 광고 상태가 바뀔 때 보드 크기가 변하는 문제를 수정했습니다. 안내 영역과 버튼 높이를 고정하고, 잘린 조각의 페이지 변경은 보드 영역에 영향을 주지 않습니다. 드래그는 프레임당 한 번만 갱신하고 보드 좌표를 재사용하며, 미리보기 칸만 변경합니다. 줄 제거 효과의 반복 레이아웃 측정과 터치 기기의 무거운 필터도 줄였습니다. 저장 형식, 패키지, 광고 정책과 1.2.7의 테스트 광고 기본값은 유지합니다.
+
+직접 설치 테스트에는 `neon-fit-1.2.8-mobile-fix-debug.apk`, Play 테스트 트랙 업데이트에는 업로드 키로 서명한 `neon-fit-1.2.8-test-ads.aab`를 사용합니다. debug APK는 Play 설치본과 서명이 달라 덮어쓰는 업데이트에 사용할 수 없습니다. Play 설치본의 기록을 유지하려면 AAB를 기존 테스트 트랙에 배포한 뒤 Play에서 업데이트합니다. 실기기 설치나 Play 업로드는 로컬 빌드와 별도입니다.
+
+## 테스트 광고 기본값 — 1.2.7
+
+Play 내부·비공개 테스트도 release 빌드를 설치하므로 `BuildConfig.DEBUG`만으로 테스트 광고를 구분하면 안 됩니다. 1.2.7부터 debug와 기본 release 모두 Google 공식 데모 앱 ID와 배너·전면·보상형 광고 ID를 사용합니다. `BuildConfig.USE_TEST_ADS`로 광고 모드와 JS 상태를 전달하며, 실제 광고의 동의 확인은 기존대로 유지합니다.
+
+2026-11-05 AdMob의 **설정 → 앱 테스트**에서 **네온핏 / 1.2.4 / 테스트 모드 켜짐**을 저장하고 확인했습니다. 기존 설치본을 위한 버전별 설정이며 새 버전에 자동 상속되지 않습니다. UI 안내상 활성화에는 보통 몇 분이 걸리지만 더 오래 걸릴 수 있습니다. 앱을 완전히 종료한 뒤 재실행하고 테스트 표시를 확인하기 전에는 광고를 클릭하지 마세요. 사용자가 재실행 후 실제 휴대폰에서 테스트 표시가 나온다고 확인했습니다.
+
+같은 날 '확인할 앱'의 `com.klwolf.neonfit` 항목은 '설정이 완료되지 않음', 최근 7일 광고 요청 189회로 표시되었습니다. 기존 네온핏 앱을 대상으로 스토어 연결을 확인했으나 '일치하는 Google Play 앱을 찾을 수 없음'이 나와 연결을 저장하지 않았습니다. Play의 공개 출시 이후 스토어 연결과 AdMob 심사를 별도로 완료해야 합니다.
+
+기본 release 빌드 스크립트는 `neon-fit-1.2.7-test-ads.aab`를 생성합니다. 실제 수익용 광고는 정식 출시를 준비할 때 `-AdsMode live`로 명시해야 하며 파일명도 `-live-ads.aab`로 구분합니다. Gradle 직접 실행의 대응 옵션은 `-PneonfitAdsMode=live`입니다. 이 옵션을 지정해도 debug는 데모 광고를 유지합니다.
+
+`scripts/verify-android-ads.ps1`은 만들어진 AAB/APK 내부의 Manifest 앱 ID와 DEX의 세 광고 단위 ID를 검사합니다. release 서명 전에도 검사하므로 `-SkipBuild`로 이전 실제 광고 번들을 테스트 번들로 잘못 포장하는 것을 차단합니다. 정식 출시 때는 해당 출시 버전의 AdMob 테스트 설정도 별도로 확인해야 합니다.
+
+검증: 기존 게임/광고 테스트 76개 통과, `bundleRelease`와 `lintRelease` 성공, 업로드 키 서명 검증 성공. 새 서명된 1.2.7 AAB에 Google 데모 앱 ID와 세 광고 단위만 포함됨을 확인했고, 기존 1.2.4 실제 광고 AAB를 테스트 모드로 검사하면 거부되는 것도 확인했습니다. 실제 광고 옵션을 명시한 release의 ID와, 같은 옵션에서도 debug가 데모 광고를 유지하는 생성 설정을 확인했습니다. 바탕화면 사본은 `C:\Users\admin\Desktop\NEONFIT-Play-1.2.7-TEST-ADS.aab`이며 Play에는 아직 업로드하지 않았습니다.
+
+## Google Play 등록 준비 — 1.2.4
+
+출시 대상은 6~8세, 9~12세, 13~15세, 16~17세, 성인입니다. 최초 실행 때 선택값이 없는 연령대 확인 화면을 표시하며, 응답은 기기에만 저장합니다. 모든 사용자에게 광고 SDK 초기화 전에 `AgeRestrictedTreatment.CHILD`, 최대 광고 콘텐츠 등급 `G`, UMP의 미성년자 처리를 적용합니다. 최종 병합 Manifest에서 광고 ID 및 AdServices 광고 ID·Attribution·Topics 권한을 제거했습니다.
+
+게임 옵션에서 오프라인 개인정보처리방침을 열 수 있습니다. 공개 웹사이트는 [네온핏](https://block-blaster-play-kr-n2x6.woohyun5689.chatgpt.site), 공개 방침은 [/privacy](https://block-blaster-play-kr-n2x6.woohyun5689.chatgpt.site/privacy)입니다. 개발자 지원 이메일은 `woohyun5689@gmail.com`입니다. `dist/app-ads.txt`도 사이트 루트에 게시했습니다.
+
+Play Console에는 한국어·영문 소개, 아이콘, 1024×500 대표 그래픽, 게임 화면 3장, 콘텐츠 등급, 대상 연령, 광고 포함, 광고 ID 미사용, 데이터 보안 선언을 저장했습니다. 데이터 보안에는 광고 SDK의 대략적 위치·앱 상호작용·진단·기기 또는 기타 ID 수집 및 공유, 암호화 전송을 반영했습니다.
+
+2026-11-04 내부 테스트 `1.2.4 (10) – First Play release`가 활성화되었습니다. 등록된 본인 Google 계정으로 [내부 테스트 참여](https://play.google.com/apps/internaltest/4701078243062034274) 후 설치할 수 있습니다. 같은 번들의 비공개 Alpha 버전 `1.2.4 (10) – Closed test`도 만들고 대한민국, 본인 이메일 1명의 테스트 목록, 의견 수신 이메일을 설정했습니다. 스토어 등록정보를 포함한 변경사항 16개를 검토 제출했으며, 제출 직후 Google 자동 검사와 심사는 아직 진행 중입니다. 이는 심사 승인이나 프로덕션 출시 완료를 뜻하지 않습니다. 이 계정은 프로덕션 신청 전에 12명 이상이 14일 연속 참여하는 비공개 테스트가 필요합니다. 현재 추가 테스터 명단은 없습니다.
+
+Play 업로드에 사용한 파일의 바탕화면 사본은 `C:\Users\admin\Desktop\NEONFIT-Play-1.2.4.aab`입니다. AAB는 Play 업로드용이며 직접 설치 파일이 아닙니다. 최신 배포 빌드의 설치는 위 내부 테스트 링크를 사용합니다.
 
 ## 앱 아이콘 — 1.2.3
 
@@ -23,7 +55,7 @@ Android의 테마 아이콘에는 `ic_launcher_monochrome.xml`의 L자·레이�
 | `neonfit_round_end_interstitial` | `ca-app-pub-4920604043815237/9098607226` |
 | `neonfit_bottom_banner` | `ca-app-pub-4920604043815237/2765520201` |
 
-`AdsController.java`는 Google Mobile Ads SDK 25.5.0과 UMP 4.0.0을 사용합니다. 앱 ID는 Manifest placeholder, 광고 단위 ID는 `BuildConfig`에서 설정합니다. **debug 빌드는 Google 공식 테스트 광고 ID만 사용**하고 release 빌드는 위 실제 광고 단위 ID를 사용합니다. 개발 중 실제 광고를 클릭하지 마세요. debug에서 UMP 요청이 실패해도 공식 테스트 광고를 검증할 수 있으며, release에서는 `canRequestAds()`를 만족하기 전 광고를 요청하지 않습니다.
+`AdsController.java`는 Google Mobile Ads SDK 25.5.0과 UMP 4.0.0을 사용합니다. 앱 ID는 Manifest placeholder, 광고 단위 ID는 `BuildConfig`에서 설정합니다. 1.2.6까지는 debug에만 Google 공식 테스트 광고 ID를 사용하고 release에는 위 실제 광고 단위 ID를 사용했습니다. **1.2.7부터는 위의 테스트 광고 기본값이 적용됩니다.** 데모 광고 모드에서는 UMP 요청이 실패해도 공식 테스트 광고를 검증할 수 있으며, 실제 광고 모드에서는 `canRequestAds()`를 만족하기 전 광고를 요청하지 않습니다.
 
 클래식에서 컷이 0일 때 선택형 `광고 보고 자르기 +1회`를 표시합니다. 한 판에 한 번만 지급하며 기본 3회·1,000점마다 컷 지급은 유지합니다. 게임 종료 화면에서는 컷 1회로 실제 배치 가능한 조각을 만들 수 있을 때만 제안합니다. 챌린지 컷·배치 수·별 평가는 바꾸지 않습니다. 웹과 단일 HTML에서는 네이티브 광고 브리지가 없어 광고 UI가 나타나지 않습니다.
 
@@ -37,11 +69,11 @@ Android의 테마 아이콘에는 `ic_launcher_monochrome.xml`의 L자·레이�
 
 보상은 SDK의 보상 획득 콜백에서만 지급합니다. 네이티브에 영수증을 먼저 보관하고 게임 저장 완료 후 확인하므로 WebView 재생성/재실행 시 미지급 보상을 복원할 수 있습니다. 게임 저장 형식 v5에 선택적 `rewardedCutUsed`, `adRoundId`, `adEndHandled` 필드를 추가했으며 기존 v1~v5와 챌린지 v3 기록을 계속 읽습니다. JS 브리지는 앱 자산 HTTPS 출처의 최상위 프레임에만 노출합니다. 광고 화면에 영향을 주는 전역 `WebView.pauseTimers()` 호출은 제거했습니다.
 
-UMP는 실행 시 동의 상태를 갱신하며 필요한 동의 화면을 표시합니다. 개인정보 선택 변경이 필요한 경우 게임 옵션에 `광고 개인정보 설정` 버튼이 나타납니다. 실제 배포 전 AdMob의 개인정보 메시지 구성, 개인정보처리방침 및 Play 데이터 보안/광고 포함 선언을 실제 대상 연령·수집 항목에 맞게 완료하세요. 현재 Play Console 앱은 게시 준비 단계이며 AdMob의 스토어 연결과 app-ads.txt 인증은 아직 완료하지 않았습니다. `artifacts/admob/app-ads.txt`를 개발자 웹사이트 루트에 게시한 다음 스토어에 해당 웹사이트를 연결해야 합니다.
+UMP는 실행 시 동의 상태를 갱신하며 필요한 동의 화면을 표시합니다. 개인정보 선택 변경이 필요한 경우 게임 옵션에 `광고 개인정보 설정` 버튼이 나타납니다. 실제 배포 전 AdMob의 개인정보 메시지 구성을 확인하고, 수집 방식이나 대상 연령이 바뀌면 개인정보처리방침과 Play 선언도 갱신해야 합니다. 개발자 웹사이트와 app-ads.txt는 공개했으며 Play Console에 웹사이트를 연결했습니다. AdMob의 게시된 스토어 연결 및 app-ads.txt 크롤링 인증은 별도 확인이 필요합니다.
 
 검증 명령은 `node --test tests/*.test.cjs`와 기존 Android 빌드 스크립트입니다. `node scripts/test-ad-server.cjs`는 127.0.0.1:4174에서만 실행하는 브라우저 통합 테스트 도구이며 APK에 포함되지 않습니다. 여기의 테스트 광고 화면은 SDK 콜백 시뮬레이션입니다. 실제 Google 테스트 광고 표시와 Android 생명주기 검증은 연결된 실기기에서 추가로 확인해야 합니다.
 
-배포용 서명은 아직 설정하지 않았습니다. Play 업로드에는 기존 앱의 올바른 업로드 키로 서명한 release AAB가 필요하며, debug APK를 배포용으로 사용하지 않습니다.
+Play 업로드용 release AAB 서명을 설정했습니다. 업로드 키는 저장소 밖의 `%USERPROFILE%\.android\neonfit-upload`에 보관하고 비밀번호는 Windows DPAPI로 보호합니다. 키와 복구에 필요한 정보를 안전하게 백업하고 후속 버전에도 같은 업로드 키를 사용해야 합니다. debug APK는 스토어 배포용으로 사용하지 않습니다.
 
 1.1.3에서는 챌린지의 목표·점수·블록 영역을 모바일에 맞게 정리하고, 실제 화면 높이에서 이 영역들이 차지하는 높이를 뺀 나머지에 정사각형 보드를 맞춥니다. 화면 크기·언어·목표 수가 바뀌면 다시 계산하며 드래그 중에는 보드 크기를 유지합니다. 챌린지에서 자른 조각은 한 줄에 표시합니다. 화면이 매우 짧거나 글자를 확대하면 최소 보드 크기를 유지하고 페이지를 스크롤해 모든 조작에 접근할 수 있습니다.
 
@@ -73,6 +105,14 @@ artifacts/android/neon-fit-debug.apk.sha256
 ```
 
 Android Studio에서는 이 `android/` 폴더를 엽니다. 다른 환경에서는 SDK와 JDK를 설정한 뒤 `./gradlew assembleDebug lintDebug`를 실행할 수 있습니다.
+
+Play 업로드용 AAB는 기존 업로드 키로 다음 명령을 실행합니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-android-release.ps1
+```
+
+스크립트는 `bundleRelease`, `lintRelease`, 번들 내부 광고 ID 검사, JAR 서명 및 서명 검증을 실행합니다. 기본 결과는 `artifacts/android/neon-fit-1.2.7-test-ads.aab`와 SHA-256 파일이며 공개 인증서는 `neonfit-upload-certificate.pem`입니다. `-InitializeUploadKey`는 이 앱의 키를 처음 생성할 때만 사용합니다. 정식 출시용 실제 광고가 필요한 경우에만 `-AdsMode live`를 명시하세요.
 
 ## 휴대폰 설치 및 확인
 

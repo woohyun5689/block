@@ -92,8 +92,8 @@ final class AdsController {
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
                 .build());
         started = true;
-        // Debug builds exclusively use Google's sample ad units, including offline/error fallback.
-        if (BuildConfig.DEBUG) initializeAds();
+        // Sample ads are also used in signed Play test builds, independent of debuggability.
+        if (BuildConfig.USE_TEST_ADS) initializeAds();
         consent.requestConsentInfoUpdate(activity, new ConsentRequestParameters.Builder()
                         .setTagForUnderAgeOfConsent(true).build(),
                 () -> {
@@ -106,13 +106,13 @@ final class AdsController {
                     sendStatus();
                 }, error -> {
                     if (destroyed) return;
-                    initializeAds(); // Only uses prior valid consent (or sample ads in debug).
+                    initializeAds(); // Only uses prior valid consent (or Google's sample ads).
                     sendStatus();
                 });
         initializeAds();
     }
 
-    private boolean mayRequestAds() { return started && (BuildConfig.DEBUG || consent.canRequestAds()); }
+    private boolean mayRequestAds() { return started && (BuildConfig.USE_TEST_ADS || consent.canRequestAds()); }
 
     private void initializeAds() {
         if (destroyed || !mayRequestAds() || initialized || initializing) return;
@@ -354,7 +354,7 @@ final class AdsController {
         send(object("type", "status", "rewardedReady", canShow() && rewarded != null && fresh(rewardedAt),
                 "interstitialReady", canShow() && interstitial != null && fresh(interstitialAt),
                 "privacyRequired", consent.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED,
-                "testAds", BuildConfig.DEBUG, "pendingReward", pendingReward()));
+                "testAds", BuildConfig.USE_TEST_ADS, "pendingReward", pendingReward()));
     }
     private void send(JSONObject message) {
         if (destroyed || reply == null || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;

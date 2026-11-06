@@ -600,7 +600,7 @@ body { position:fixed; inset:0; }
 #game-screen .layout { display:flex; flex:1; min-height:0; width:100%; max-width:none; padding:0; margin:0; }
 .game-section { display:flex; flex-direction:column; flex:1; min-height:0; gap:8px; }
 .game-card { display:flex; flex-direction:column; flex:1; min-height:0; gap:8px; }
-.board-space { display:grid; place-items:center; flex:1; min-height:0; min-width:0; }
+.board-space { display:grid; place-items:center; flex:1; min-height:0; min-width:0; contain:size; }
 #game-screen .board-wrap { width:var(--fit-board-size,100%); max-width:100%; margin:0; padding:7px; border-radius:14px; }
 #game-screen #board, #game-screen .grid-row { gap:3px; }
 #game-screen .challenge-panel { flex:none; margin:0; padding:6px 8px; border-radius:10px; }
@@ -615,7 +615,8 @@ body { position:fixed; inset:0; }
 #game-screen .mission-goal strong { font-size:12px; }
 #goals-button { display:none; }
 #game-screen .tray-frame { flex:none; margin:0; padding:6px; border-radius:12px; }
-#game-screen .tray-header { margin:0 0 4px; font-size:12px; line-height:1.3; }
+#game-screen .tray-header { margin:0 0 4px; font-size:12px; line-height:1.3; white-space:nowrap; }
+#game-screen #tray-count { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 #game-screen .tray-label { font-size:12px; }
 .tray-bank { display:flex; align-items:stretch; gap:6px; }
 #game-screen .tray, #game-screen .tray.expanded { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:72px; gap:6px; flex:1; min-width:0; min-height:72px; max-height:none; overflow:visible; padding:0; }
@@ -631,8 +632,14 @@ body { position:fixed; inset:0; }
 #game-screen .cut-counter > span { font-size:12px; }
 #game-screen .reward-cut-button { min-height:44px; margin:0; font-size:14px; }
 .game-card:has(#reward-cut-button:not([hidden])) .cut-button { display:none; }
-#game-screen .ad-note { margin:0; font-size:12px; }
-#game-screen .game-hint { position:absolute; bottom:62px; left:12px; right:12px; z-index:5; border:1px solid #425888; border-radius:10px; background:#111c38f2; box-shadow:0 3px 14px #0008; padding:8px; min-height:0; font-size:12px; pointer-events:none; }
+#game-screen .game-feedback { position:relative; flex:none; height:36px; min-width:0; }
+#game-screen .ad-note { margin:0; font-size:12px; line-height:18px; height:100%; display:flex; align-items:center; justify-content:center; }
+/* Both temporary feedback and ad status share a reserved row below the
+   controls. They neither resize the board nor cover a button or a piece. */
+.game-feedback:has(.game-hint:not([hidden])) #reward-cut-note { visibility:hidden; }
+.native-ads:not(.challenge-mode) #game-screen .cut-button,
+.native-ads:not(.challenge-mode) #game-screen .reward-cut-button { flex:none; height:44px; padding:4px 8px; line-height:1.2; }
+#game-screen .game-hint { position:absolute; inset:0; padding:0; min-height:0; font-size:12px; line-height:18px; pointer-events:none; }
 #game-screen .save-warning { font-size:12px; margin:0; }
 dialog, #options-dialog, #cut-dialog, #stages-dialog[open] { width:min(480px,calc(var(--viewport-width,100vw) - 16px)); height:min(660px,calc(var(--viewport-height,100dvh) - 16px)); max-width:none; padding:16px; overflow:visible; border-radius:18px; }
 dialog[open], #stages-dialog[open] { display:flex; flex-direction:column; gap:10px; }
@@ -763,11 +770,10 @@ dialog .dialog-header .icon-button { flex:none; width:44px; height:44px; min-hei
   #game-screen .challenge-panel { grid-column:2; grid-row:2; align-self:start; }
   #game-screen .tray-frame { grid-column:2; grid-row:3; }
   #game-screen .cut-button, #game-screen .reward-cut-button { grid-column:2; grid-row:4; }
-  #game-screen .ad-note { grid-column:2; grid-row:5; }
+  #game-screen .game-feedback { grid-column:2; grid-row:5; }
   #game-screen .save-warning { grid-column:2; grid-row:6; }
   #game-screen .challenge-heading h1 { display:none; }
   #game-screen .challenge-heading .eyebrow { font-size:12px; }
-  #game-screen .game-hint { left:auto; width:45%; bottom:10px; }
   #mode-select-screen { width:min(900px,var(--viewport-width,100vw)); }
   .mode-select-content { max-width:none; }
   .mode-choices { display:grid; grid-template-columns:1fr 1fr; }
@@ -788,6 +794,9 @@ dialog .dialog-header .icon-button { flex:none; width:44px; height:44px; min-hei
   #game-screen .board-space, #game-screen .tray-frame { grid-column:1 / -1; grid-row:1; min-height:0; }
   #game-screen .tray-frame { display:flex; flex-direction:column; }
   #game-screen .tray-bank { flex:1; align-items:center; min-height:0; }
+  #game-screen .tray, #game-screen .tray.expanded { height:100%; min-height:44px; grid-auto-rows:minmax(44px,1fr); }
+  #game-screen .tray-slot { height:100%; padding:12px 4px 9px; container-type:size; }
+  #game-screen .tray-slot .piece { --piece-height:min(46px,100cqh); }
   #game-screen .tray-page { align-self:stretch; }
   #game-screen:not([data-show-pieces="true"]) .tray-frame { display:none; }
   #game-screen[data-show-pieces="true"] .board-space { display:none; }
@@ -795,7 +804,9 @@ dialog .dialog-header .icon-button { flex:none; width:44px; height:44px; min-hei
   #game-screen .cut-button, #game-screen .reward-cut-button { grid-column:2; grid-row:2; font-size:14px; gap:4px; }
   #game-screen .cut-button > svg { display:none; }
   #game-screen .cut-counter { padding:2px 5px; }
-  #game-screen .ad-note { grid-column:1 / -1; grid-row:3; }
+  #game-screen .game-feedback { grid-column:1 / -1; grid-row:3; }
+  .native-ads:not(.challenge-mode) #game-screen .cut-button,
+  .native-ads:not(.challenge-mode) #game-screen .reward-cut-button { height:64px; }
   .cut-workspace { display:flex; flex-direction:column; }
   .cut-editor { flex:1; }
   #cut-dialog:not([data-preview]) .cut-results { display:none; }
@@ -804,4 +815,21 @@ dialog .dialog-header .icon-button { flex:none; width:44px; height:44px; min-hei
   #cut-dialog[data-preview] .cut-results { height:100%; }
   #cut-preview { flex-direction:row; }
   .cut-result-piece { flex-direction:column; padding:8px; }
+}
+
+/* Keep the glass artwork, but avoid repainting blurred filters and shadow
+   transitions while a phone tracks a finger or clears several lines. */
+@media (pointer:coarse) {
+  .cell, .tray-slot { transition:none; }
+  #drag-ghost { filter:none; }
+  #drag-ghost.visible { will-change:transform; }
+  #drag-ghost .piece-cell { box-shadow:inset 0 1px 2px #ffffffe0, 0 0 4px color-mix(in srgb, var(--block) 40%, transparent); }
+  .cell.will-clear { filter:none; }
+  .effect-cell { animation-name:clear-block-mobile; box-shadow:inset 0 1px 2px #ffffffe0; }
+  .clear-sweep { box-shadow:0 0 8px 2px #35e7ff; }
+  dialog::backdrop { backdrop-filter:none; }
+}
+@keyframes clear-block-mobile {
+  0% { opacity:1; transform:scale(1); }
+  100% { opacity:0; transform:scale(.1) rotate(35deg); }
 }
