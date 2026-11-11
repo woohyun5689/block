@@ -16,12 +16,15 @@
       lastFullscreen: Number.isSafeInteger(value?.lastFullscreen) && value.lastFullscreen >= 0 ? value.lastFullscreen : 0
     };
   }
-  function finishRound(value, now, { rewarded = false, recoverable = false } = {}) {
+  function finishRound(value, now, { mode = 'challenge', rewarded = false, recoverable = false } = {}) {
     const state = restore(value);
     state.rounds++;
     state.sinceAd++;
-    return { state, eligible: !rewarded && !recoverable && state.rounds >= FIRST_AD_ROUND &&
-      state.sinceAd >= ROUNDS_BETWEEN && now - state.lastFullscreen >= COOLDOWN_MS };
+    // Longer classic games qualify after every completion, including the first.
+    const intervalComplete = mode === 'classic' ||
+      (state.rounds >= FIRST_AD_ROUND && state.sinceAd >= ROUNDS_BETWEEN);
+    return { state, eligible: !rewarded && !recoverable && intervalComplete &&
+      now - state.lastFullscreen >= COOLDOWN_MS };
   }
   function shown(value, now, format) {
     const state = restore(value);

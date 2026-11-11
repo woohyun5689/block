@@ -706,6 +706,7 @@
       // round offers its optional reward without an additional forced ad.
       if (A.supported && (!result || result.status === 'won')) {
         const decision = P.finishRound(adPolicy, Date.now(), {
+          mode: state.challenge ? 'challenge' : 'classic',
           rewarded: state.rewardedCutUsed === true, recoverable: E.canRewardCut(state)
         });
         adPolicy = decision.state; write(AD_POLICY_KEY, JSON.stringify(adPolicy));
