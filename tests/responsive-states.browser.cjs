@@ -38,7 +38,7 @@ async function pages(p,selector,name){
 function win(index){let s=E.newChallenge(E.CHALLENGES[index].id);for(const [action,...args]of solutions[s.challenge.id])s=E[action](s,...args).state;return s;}
 const failed=E.newChallenge(E.CHALLENGES[0].id);failed.moves=E.CHALLENGES[0].moves;failed.over=true;
 const over=E.newGame();over.board=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>(r+c)%2));over.tray=[{shape:'h2',color:1}];over.cutsLeft=0;over.over=true;
-let fragments=E.newGame();fragments.score=24000;fragments.cutsLeft=27;fragments.tray=Array.from({length:3},()=>({shape:'bigSquare',color:2}));
+let fragments=E.restore({...E.newGame(),version:5,score:24000,cutsLeft:27});fragments.tray=Array.from({length:3},()=>({shape:'bigSquare',color:2}));
 for(let i=0;i<24;i++){const slot=fragments.tray.findIndex(p=>E.cutOptions(p).length),cut=E.cutOptions(fragments.tray[slot])[0];fragments=E.cut(fragments,slot,cut.axis,cut.at).state;}
 const reward=E.newGame();reward.cutsLeft=0;reward.tray=[{shape:'v5',color:1},{shape:'h5',color:2},{shape:'bigSquare',color:3}];
 const states=[['won',win(0),0],['chapter-won',win(19),19],['all-won',win(199),199],['failed',failed,0],['over',over,-1],['27-fragments',fragments,-1],['reward',reward,-1]];
@@ -52,7 +52,7 @@ const states=[['won',win(0),0],['chapter-won',win(19),19],['all-won',win(199),19
   },{state,index,stages:E.CHALLENGES});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'?lang='+lang);
   await p.evaluate(()=>NeonAdsBridge.onmessage({data:JSON.stringify({type:'status',rewardedReady:true,interstitialReady:false,privacyRequired:true})}));
-  await p.locator('#start-game-button').tap();await p.locator(state.challenge?'#choose-challenge':'#choose-classic').tap();
+  await p.locator('#start-game-button').tap();await p.locator(state.challenge?'#choose-challenge':'#choose-classic').tap();if(state.challenge)await p.locator('#play-original').tap();
   const selector=state.over?(state.challenge?'#challenge-result-dialog':'#gameover-dialog'):'#game-screen';await p.locator(selector).waitFor({state:'visible'});await pages(p,selector,`${lang}-${width}-${name}`);
   if(name==='27-fragments'){
    if(await p.locator('#pieces-toggle').isVisible())await p.locator('#pieces-toggle').tap();
@@ -99,7 +99,7 @@ const states=[['won',win(0),0],['chapter-won',win(19),19],['all-won',win(199),19
  console.log('PASS unscaled edge tapping, actual touch dragging, rotation, swiping');
  // Every stage remains reachable through pages sized to the available area.
  {
-  const c=await browser.newContext({viewport:{width:477,height:596},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'?lang=en');await p.locator('#start-game-button').tap();await p.locator('#choose-challenge').tap();await p.locator('#stage-select-button').tap();const ids=[];
+  const c=await browser.newContext({viewport:{width:477,height:596},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'?lang=en');await p.locator('#start-game-button').tap();await p.locator('#choose-challenge').tap();await p.locator('#play-original').tap();await p.locator('#stage-select-button').tap();const ids=[];
   for(let chapter=0;chapter<10;chapter++){await p.locator('#chapter-select').selectOption(String(chapter));for(let pg=0;pg<20;pg++){ids.push(...await p.locator('.stage-card').evaluateAll(es=>es.map(e=>e.id)));if(await p.locator('#stages-next').isDisabled())break;await p.locator('#stages-next').tap();}}
   assert.deepEqual(ids,Array.from({length:200},(_,i)=>'stage-card-'+i));await c.close();results.push('all-200-stages');
  }

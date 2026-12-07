@@ -28,7 +28,7 @@ function fixture(scenario) {
         localStorage.setItem('block-blaster.challenge.v1', ${JSON.stringify(JSON.stringify(challenge))});
         localStorage.setItem('block-blaster.progress.v1', ${JSON.stringify(JSON.stringify(unlockedProgress))});
       }
-      localStorage.setItem('neon-fit.ad-policy.v1', JSON.stringify({rounds: 5, sinceAd: 2, lastFullscreen: 0}));
+      localStorage.setItem('neon-fit.ad-policy.v1', JSON.stringify({version: 3, challengeRoundsLeft: 1}));
       localStorage.removeItem('fixture.pending');
       if (scenario === 'recovery') localStorage.setItem('fixture.pending', JSON.stringify({roundId: 'fixture_round', token: 'recovered_receipt'}));
       sessionStorage.setItem(seeded, '1');

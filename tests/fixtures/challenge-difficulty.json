@@ -1,802 +1,1202 @@
 {
   "first-light": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 8.619609
   },
   "double-line": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 8.911891
   },
   "cut-and-fit": {
     "setupMoves": 2,
-    "dependencies": 3
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 9.206372
   },
   "combo-relay": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 9.400879
   },
   "all-clear": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 9.665336
   },
   "neon-master": {
-    "setupMoves": 3,
-    "dependencies": 5
+    "setupMoves": 2,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 9.975848
   },
   "stage-007": {
-    "setupMoves": 3,
-    "dependencies": 2
+    "setupMoves": 2,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 10.366322
   },
   "stage-008": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 10.451211
   },
   "stage-009": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 10.67948
   },
   "stage-010": {
-    "setupMoves": 2,
-    "dependencies": 2
+    "setupMoves": 3,
+    "dependencies": 5,
+    "depth": 4,
+    "effort": 11.002815
   },
   "stage-011": {
     "setupMoves": 2,
-    "dependencies": 3
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 11.144148
   },
   "stage-012": {
-    "setupMoves": 2,
-    "dependencies": 5
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 4,
+    "effort": 11.250298
   },
   "stage-013": {
     "setupMoves": 2,
-    "dependencies": 3
+    "dependencies": 4,
+    "depth": 4,
+    "effort": 11.33539
   },
   "stage-014": {
     "setupMoves": 2,
-    "dependencies": 4
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 11.467606
   },
   "stage-015": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 4,
+    "depth": 4,
+    "effort": 11.527477
   },
   "stage-016": {
     "setupMoves": 2,
-    "dependencies": 4
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 11.60733
   },
   "stage-017": {
-    "setupMoves": 2,
-    "dependencies": 2
+    "setupMoves": 3,
+    "dependencies": 5,
+    "depth": 4,
+    "effort": 11.693487
   },
   "stage-018": {
     "setupMoves": 2,
-    "dependencies": 5
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 11.744834
   },
   "stage-019": {
     "setupMoves": 3,
-    "dependencies": 5
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 11.890771
   },
   "stage-020": {
-    "setupMoves": 2,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 11.946906
   },
   "stage-021": {
-    "setupMoves": 3,
-    "dependencies": 2
+    "setupMoves": 2,
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 12.116344
   },
   "stage-022": {
-    "setupMoves": 3,
-    "dependencies": 5
+    "setupMoves": 2,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 12.168045
   },
   "stage-023": {
-    "setupMoves": 3,
-    "dependencies": 2
+    "setupMoves": 2,
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 12.246741
   },
   "stage-024": {
     "setupMoves": 2,
-    "dependencies": 4
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 12.344296
   },
   "stage-025": {
-    "setupMoves": 2,
-    "dependencies": 4
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 4,
+    "effort": 12.435149
   },
   "stage-026": {
-    "setupMoves": 4,
-    "dependencies": 2
+    "setupMoves": 2,
+    "dependencies": 5,
+    "depth": 4,
+    "effort": 12.494856
   },
   "stage-027": {
-    "setupMoves": 3,
-    "dependencies": 2
+    "setupMoves": 2,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 12.599913
   },
   "stage-028": {
-    "setupMoves": 2,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 2,
+    "depth": 4,
+    "effort": 12.739781
   },
   "stage-029": {
-    "setupMoves": 2,
-    "dependencies": 2
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 4,
+    "effort": 12.829723
   },
   "stage-030": {
     "setupMoves": 2,
-    "dependencies": 2
+    "dependencies": 4,
+    "depth": 4,
+    "effort": 12.884171
   },
   "stage-031": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 13.214319
   },
   "stage-032": {
-    "setupMoves": 4,
-    "dependencies": 4
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 13.316282
   },
   "stage-033": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 13.393927
   },
   "stage-034": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 13.460328
   },
   "stage-035": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 13.70973
   },
   "stage-036": {
-    "setupMoves": 3,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 13.75864
   },
   "stage-037": {
     "setupMoves": 3,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 13.813781
   },
   "stage-038": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 13.896427
   },
   "stage-039": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 13.950738
   },
   "stage-040": {
     "setupMoves": 3,
-    "dependencies": 2
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 14.03583
   },
   "stage-041": {
     "setupMoves": 3,
-    "dependencies": 2
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 14.143383
   },
   "stage-042": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 14.195987
   },
   "stage-043": {
-    "setupMoves": 3,
-    "dependencies": 2
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 14.281387
   },
   "stage-044": {
     "setupMoves": 3,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 14.448374
   },
   "stage-045": {
-    "setupMoves": 3,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 14.5216
   },
   "stage-046": {
     "setupMoves": 3,
-    "dependencies": 2
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 14.62685
   },
   "stage-047": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 14.68825
   },
   "stage-048": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 14.749869
   },
   "stage-049": {
     "setupMoves": 3,
-    "dependencies": 4
+    "dependencies": 2,
+    "depth": 5,
+    "effort": 14.839843
   },
   "stage-050": {
-    "setupMoves": 5,
-    "dependencies": 2
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 14.943064
   },
   "stage-051": {
     "setupMoves": 3,
-    "dependencies": 5
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 15.269916
   },
   "stage-052": {
-    "setupMoves": 4,
-    "dependencies": 4
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 15.324743
   },
   "stage-053": {
     "setupMoves": 4,
-    "dependencies": 6
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 15.38694
   },
   "stage-054": {
-    "setupMoves": 3,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 5,
+    "effort": 15.522389
   },
   "stage-055": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 15.595141
   },
   "stage-056": {
     "setupMoves": 4,
-    "dependencies": 4
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 15.690544
   },
   "stage-057": {
-    "setupMoves": 4,
-    "dependencies": 5
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 15.792587
   },
   "stage-058": {
     "setupMoves": 3,
-    "dependencies": 5
+    "dependencies": 6,
+    "depth": 5,
+    "effort": 15.83881
   },
   "stage-059": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 15.884171
   },
   "stage-060": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 15.932953
   },
   "stage-061": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 5,
+    "depth": 5,
+    "effort": 16.011227
   },
   "stage-062": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 3,
+    "dependencies": 5,
+    "depth": 5,
+    "effort": 16.108688
   },
   "stage-063": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 16.159871
   },
   "stage-064": {
     "setupMoves": 3,
-    "dependencies": 4
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 16.236687
   },
   "stage-065": {
     "setupMoves": 3,
-    "dependencies": 4
+    "dependencies": 5,
+    "depth": 5,
+    "effort": 16.28386
   },
   "stage-066": {
     "setupMoves": 3,
-    "dependencies": 4
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 16.382264
   },
   "stage-067": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 3,
+    "dependencies": 3,
+    "depth": 5,
+    "effort": 16.457637
   },
   "stage-068": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 16.694793
   },
   "stage-069": {
     "setupMoves": 3,
-    "dependencies": 3
+    "dependencies": 4,
+    "depth": 5,
+    "effort": 16.861087
   },
   "stage-070": {
-    "setupMoves": 4,
-    "dependencies": 3
+    "setupMoves": 3,
+    "dependencies": 5,
+    "depth": 5,
+    "effort": 17.002815
   },
   "stage-071": {
     "setupMoves": 4,
-    "dependencies": 4
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 17.443915
   },
   "stage-072": {
     "setupMoves": 4,
-    "dependencies": 6
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 17.547136
   },
   "stage-073": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 17.625252
   },
   "stage-074": {
     "setupMoves": 4,
-    "dependencies": 5
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 17.68003
   },
   "stage-075": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 17.782793
   },
   "stage-076": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 17.829723
   },
   "stage-077": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 17.889884
   },
   "stage-078": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 17.95022
   },
   "stage-079": {
     "setupMoves": 4,
-    "dependencies": 5
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 18.014295
   },
   "stage-080": {
-    "setupMoves": 3,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 18.334797
   },
   "stage-081": {
-    "setupMoves": 3,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 18.398744
   },
   "stage-082": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 18.483233
   },
   "stage-083": {
-    "setupMoves": 3,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 18.532599
   },
   "stage-084": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 18.775713
   },
   "stage-085": {
-    "setupMoves": 3,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 18.829029
   },
   "stage-086": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 18.897704
   },
   "stage-087": {
     "setupMoves": 4,
-    "dependencies": 6
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 18.98014
   },
   "stage-088": {
     "setupMoves": 4,
-    "dependencies": 5
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 19.343602
   },
   "stage-089": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 19.421605
   },
   "stage-090": {
-    "setupMoves": 3,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 19.531585
   },
   "stage-091": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 19.639058
   },
   "stage-092": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 19.769528
   },
   "stage-093": {
-    "setupMoves": 6,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 19.872675
   },
   "stage-094": {
-    "setupMoves": 7,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 19.983706
   },
   "stage-095": {
     "setupMoves": 4,
-    "dependencies": 4
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 20.106379
   },
   "stage-096": {
-    "setupMoves": 5,
-    "dependencies": 7
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 20.246741
   },
   "stage-097": {
     "setupMoves": 4,
-    "dependencies": 4
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 20.299208
   },
   "stage-098": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 20.413991
   },
   "stage-099": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 20.526377
   },
   "stage-100": {
     "setupMoves": 4,
-    "dependencies": 7
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 20.66553
   },
   "stage-101": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 20.761915
   },
   "stage-102": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 6,
+    "effort": 20.874117
   },
   "stage-103": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 7,
+    "depth": 6,
+    "effort": 20.927002
   },
   "stage-104": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 3,
+    "depth": 6,
+    "effort": 20.975848
   },
   "stage-105": {
-    "setupMoves": 5,
-    "dependencies": 3
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 21.064743
   },
   "stage-106": {
     "setupMoves": 4,
-    "dependencies": 3
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 21.147205
   },
   "stage-107": {
     "setupMoves": 4,
-    "dependencies": 6
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 21.20503
   },
   "stage-108": {
     "setupMoves": 4,
-    "dependencies": 6
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 21.352319
   },
   "stage-109": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 6,
+    "effort": 21.633109
   },
   "stage-110": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 6,
+    "effort": 21.680535
   },
   "stage-111": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 9,
+    "depth": 7,
+    "effort": 21.871322
   },
   "stage-112": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 22.090954
   },
   "stage-113": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 22.142508
   },
   "stage-114": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 7,
+    "depth": 7,
+    "effort": 22.192004
   },
   "stage-115": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 22.30777
   },
   "stage-116": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 22.367218
   },
   "stage-117": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 5,
+    "depth": 7,
+    "effort": 22.478762
   },
   "stage-118": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 7,
+    "depth": 7,
+    "effort": 22.60413
   },
   "stage-119": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 22.696424
   },
   "stage-120": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 22.798655
   },
   "stage-121": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 22.892039
   },
   "stage-122": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 22.951626
   },
   "stage-123": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 22.999121
   },
   "stage-124": {
-    "setupMoves": 5,
-    "dependencies": 4
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 23.061709
   },
   "stage-125": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 23.200161
   },
   "stage-126": {
-    "setupMoves": 5,
-    "dependencies": 5
+    "setupMoves": 4,
+    "dependencies": 8,
+    "depth": 7,
+    "effort": 23.262682
   },
   "stage-127": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 4,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 23.365177
   },
   "stage-128": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 23.568669
   },
   "stage-129": {
-    "setupMoves": 5,
-    "dependencies": 6
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 23.744519
   },
   "stage-130": {
-    "setupMoves": 5,
-    "dependencies": 8
+    "setupMoves": 4,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 23.846102
   },
   "stage-131": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 23.950932
   },
   "stage-132": {
     "setupMoves": 5,
-    "dependencies": 6
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 24.071169
   },
   "stage-133": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 10,
+    "depth": 7,
+    "effort": 24.169162
   },
   "stage-134": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 9,
+    "depth": 7,
+    "effort": 24.250493
   },
   "stage-135": {
     "setupMoves": 5,
-    "dependencies": 6
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 24.316016
   },
   "stage-136": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 24.373732
   },
   "stage-137": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 24.549709
   },
   "stage-138": {
     "setupMoves": 5,
-    "dependencies": 5
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 24.674768
   },
   "stage-139": {
     "setupMoves": 5,
-    "dependencies": 8
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 24.722774
   },
   "stage-140": {
-    "setupMoves": 6,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 24.787837
   },
   "stage-141": {
     "setupMoves": 5,
-    "dependencies": 4
+    "dependencies": 7,
+    "depth": 7,
+    "effort": 24.852377
   },
   "stage-142": {
-    "setupMoves": 7,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 7,
+    "effort": 24.948442
   },
   "stage-143": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 5,
+    "dependencies": 7,
+    "depth": 7,
+    "effort": 25.031012
   },
   "stage-144": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 7,
+    "depth": 7,
+    "effort": 25.149006
   },
   "stage-145": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 25.323556
   },
   "stage-146": {
-    "setupMoves": 6,
-    "dependencies": 8
+    "setupMoves": 5,
+    "dependencies": 5,
+    "depth": 7,
+    "effort": 25.400846
   },
   "stage-147": {
-    "setupMoves": 4,
-    "dependencies": 4
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 25.46606
   },
   "stage-148": {
-    "setupMoves": 7,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 7,
+    "effort": 25.596583
   },
   "stage-149": {
-    "setupMoves": 6,
-    "dependencies": 8
+    "setupMoves": 5,
+    "dependencies": 5,
+    "depth": 7,
+    "effort": 25.80069
   },
   "stage-150": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 7,
+    "effort": 25.937074
   },
   "stage-151": {
-    "setupMoves": 7,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 26.089108
   },
   "stage-152": {
-    "setupMoves": 8,
-    "dependencies": 9
+    "setupMoves": 5,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 26.307761
   },
   "stage-153": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 8,
+    "effort": 26.364137
   },
   "stage-154": {
-    "setupMoves": 7,
-    "dependencies": 4
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 8,
+    "effort": 26.445565
   },
   "stage-155": {
-    "setupMoves": 8,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 26.522934
   },
   "stage-156": {
-    "setupMoves": 6,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 26.630615
   },
   "stage-157": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 26.854564
   },
   "stage-158": {
-    "setupMoves": 6,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 4,
+    "depth": 8,
+    "effort": 26.927849
   },
   "stage-159": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 26.982466
   },
   "stage-160": {
-    "setupMoves": 7,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 27.070946
   },
   "stage-161": {
     "setupMoves": 5,
-    "dependencies": 5
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 27.164411
   },
   "stage-162": {
-    "setupMoves": 8,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 10,
+    "depth": 8,
+    "effort": 27.216083
   },
   "stage-163": {
-    "setupMoves": 6,
-    "dependencies": 4
+    "setupMoves": 5,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 27.282202
   },
   "stage-164": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 5,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 27.37568
   },
   "stage-165": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 27.575907
   },
   "stage-166": {
-    "setupMoves": 6,
-    "dependencies": 8
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 27.664593
   },
   "stage-167": {
-    "setupMoves": 6,
-    "dependencies": 7
+    "setupMoves": 5,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 27.759536
   },
   "stage-168": {
-    "setupMoves": 6,
-    "dependencies": 8
+    "setupMoves": 5,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 27.847645
   },
   "stage-169": {
-    "setupMoves": 8,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 28.085568
   },
   "stage-170": {
-    "setupMoves": 6,
-    "dependencies": 5
+    "setupMoves": 5,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 28.658031
   },
   "stage-171": {
     "setupMoves": 6,
-    "dependencies": 7
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 28.803318
   },
   "stage-172": {
-    "setupMoves": 7,
-    "dependencies": 8
+    "setupMoves": 6,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 29.139132
   },
   "stage-173": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 29.20269
   },
   "stage-174": {
     "setupMoves": 6,
-    "dependencies": 8
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 29.331697
   },
   "stage-175": {
-    "setupMoves": 7,
-    "dependencies": 9
+    "setupMoves": 6,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 29.42499
   },
   "stage-176": {
-    "setupMoves": 7,
-    "dependencies": 8
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 29.489022
   },
   "stage-177": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 29.546711
   },
   "stage-178": {
-    "setupMoves": 7,
-    "dependencies": 7
+    "setupMoves": 6,
+    "dependencies": 9,
+    "depth": 8,
+    "effort": 29.69081
   },
   "stage-179": {
-    "setupMoves": 7,
-    "dependencies": 10
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 29.763064
   },
   "stage-180": {
-    "setupMoves": 7,
-    "dependencies": 7
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 29.938247
   },
   "stage-181": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 29.993099
   },
   "stage-182": {
-    "setupMoves": 8,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 30.112989
   },
   "stage-183": {
     "setupMoves": 6,
-    "dependencies": 8
+    "dependencies": 9,
+    "depth": 8,
+    "effort": 30.226924
   },
   "stage-184": {
-    "setupMoves": 7,
-    "dependencies": 5
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 30.613063
   },
   "stage-185": {
-    "setupMoves": 7,
-    "dependencies": 8
+    "setupMoves": 6,
+    "dependencies": 5,
+    "depth": 8,
+    "effort": 30.933585
   },
   "stage-186": {
-    "setupMoves": 8,
-    "dependencies": 8
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 8,
+    "effort": 31.093827
   },
   "stage-187": {
-    "setupMoves": 7,
-    "dependencies": 8
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 8,
+    "effort": 31.294693
   },
   "stage-188": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 31.404712
   },
   "stage-189": {
-    "setupMoves": 8,
-    "dependencies": 9
+    "setupMoves": 6,
+    "dependencies": 9,
+    "depth": 8,
+    "effort": 31.59153
   },
   "stage-190": {
-    "setupMoves": 7,
-    "dependencies": 7
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 8,
+    "effort": 31.9503
   },
   "stage-191": {
-    "setupMoves": 8,
-    "dependencies": 7
+    "setupMoves": 6,
+    "dependencies": 11,
+    "depth": 9,
+    "effort": 32.456572
   },
   "stage-192": {
-    "setupMoves": 7,
-    "dependencies": 12
+    "setupMoves": 6,
+    "dependencies": 9,
+    "depth": 9,
+    "effort": 32.98068
   },
   "stage-193": {
-    "setupMoves": 7,
-    "dependencies": 10
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 9,
+    "effort": 33.311501
   },
   "stage-194": {
     "setupMoves": 6,
-    "dependencies": 10
+    "dependencies": 9,
+    "depth": 9,
+    "effort": 33.74901
   },
   "stage-195": {
-    "setupMoves": 7,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 8,
+    "depth": 9,
+    "effort": 33.916522
   },
   "stage-196": {
-    "setupMoves": 8,
-    "dependencies": 7
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 9,
+    "effort": 34.073391
   },
   "stage-197": {
-    "setupMoves": 7,
-    "dependencies": 9
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 9,
+    "effort": 34.167093
   },
   "stage-198": {
-    "setupMoves": 7,
-    "dependencies": 12
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 9,
+    "effort": 34.94939
   },
   "stage-199": {
-    "setupMoves": 7,
-    "dependencies": 10
+    "setupMoves": 6,
+    "dependencies": 6,
+    "depth": 9,
+    "effort": 36.464812
   },
   "stage-200": {
-    "setupMoves": 8,
-    "dependencies": 6
+    "setupMoves": 6,
+    "dependencies": 7,
+    "depth": 9,
+    "effort": 36.593254
   }
 }

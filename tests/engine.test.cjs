@@ -141,9 +141,11 @@ test('a square is split along all connections on one seam while keeping every ce
 test('cutting consumes exactly one charge without points, moves, board or combo changes', () => {
   const s = fixture(); s.tray = [null, { shape: 'h5', color: 5 }, square];
   s.combo = 2; s.maxCombo = 2; s.misses = 1; s.score = 120; s.moves = 5; s.board[7][7] = 4;
+  s.cutProgress.points = s.score;
   const before = JSON.stringify(s), result = E.cut(s, 1, 'vertical', 2);
   assert.equal(result.state.cutsLeft, 2); assert.equal(result.state.tray.length, 3);
   for (const key of ['score', 'moves', 'combo', 'misses', 'maxCombo', 'lines']) assert.equal(result.state[key], s[key]);
+  assert.deepEqual(result.state.cutProgress, s.cutProgress);
   assert.deepEqual(result.state.board, s.board); assert.equal(JSON.stringify(s), before);
   assert.ok(E.validState(result.state));
 });
@@ -179,7 +181,7 @@ test('custom shapes and charges survive saving; legacy saves migrate without cle
   const cut = E.cut(fixture(), 1, 'vertical', 1).state;
   assert.deepEqual(E.restore(JSON.parse(JSON.stringify(cut))), cut);
   const old = fixture(); old.version = 1; delete old.cutsLeft; old.board[7][7] = 3; old.score = 990;
-  const restored = E.restore(old); assert.equal(restored.version, 5); assert.equal(restored.cutsLeft, 3);
+  const restored = E.restore(old); assert.equal(restored.version, 9); assert.equal(restored.cutsLeft, 3);
   assert.deepEqual(restored.board, old.board); assert.equal(restored.score, 990);
   for (const bad of [
     { ...cut, cutsLeft: -1 }, { ...cut, cutsLeft: 4 },

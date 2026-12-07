@@ -1,14 +1,16 @@
 (function (root, factory) {
-  const catalog = typeof module === 'object' && module.exports ? require('./challenges.js') : root.BlockChallenges;
-  const engine = factory(catalog);
-  if (typeof module === 'object' && module.exports) module.exports = engine;
-  else root.BlockEngine = engine;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (catalog) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./challenges.js'), require('./easy-challenges.js'));
+  else root.BlockEngine = factory(root.BlockChallenges, root.BlockEasyChallenges);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (catalog, easyCatalog) {
   'use strict';
   const SIZE = 8;
+  const CLASSIC_VERSION = 9;
   const CUTS_PER_GAME = 3;
-  const CUT_REWARD_SCORE = 1000;
-  const LEGACY_CUT_REWARD_SCORE = 10000;
+  const FIRST_CUT_SCORE = 1000;
+  const CUT_SCORE_INTERVAL = 2000;
+  const LEGACY_CUT_STEPS = { 6: 3000, 7: 3000, 8: 2000 };
+  const LEGACY_CUT_INTERVALS = { 4: 10000, 5: 1000 };
+  const INITIAL_STATS = { score: 0, lines: 0, moves: 0, combo: 0, misses: 0, maxCombo: 0, over: false };
   const patterns = [
     ['dot', ['1']], ['h2', ['11']], ['v2', ['1', '1']],
     ['h3', ['111']], ['v3', ['1', '1', '1']],
@@ -37,14 +39,19 @@
   const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
   const CHAPTER_SIZE = 20;
   const CHAPTERS = catalog.chapters;
-  const CHALLENGES = catalog.stages.map((stage, index) => ({
-    ...stage, number: index + 1, chapter: Math.floor(index / CHAPTER_SIZE) + 1
-  }));
+  function challengeTrack(source, difficulty) {
+    return { chapters: source.chapters, stages: source.stages.map((stage, index) => ({
+      ...stage, difficulty, number: index + 1, chapter: Math.floor(index / CHAPTER_SIZE) + 1
+    })) };
+  }
+  const CHALLENGE_TRACKS = { original: challengeTrack(catalog, 'original'), easy: challengeTrack(easyCatalog, 'easy') };
+  const CHALLENGES = [...CHALLENGE_TRACKS.original.stages, ...CHALLENGE_TRACKS.easy.stages];
   const challengeMap = new Map(CHALLENGES.map(stage => [stage.id, stage]));
-  function unlockedChallenge(progress = {}) {
+  function unlockedChallenge(progress = {}, difficulty = 'original') {
+    const stages = CHALLENGE_TRACKS[difficulty].stages;
     let index = 0;
-    while (index < CHALLENGES.length - 1 && Number.isInteger(progress[CHALLENGES[index].id]?.stars) &&
-      progress[CHALLENGES[index].id].stars >= 1 && progress[CHALLENGES[index].id].stars <= 3) index++;
+    while (index < stages.length - 1 && Number.isInteger(progress[stages[index].id]?.stars) &&
+      progress[stages[index].id].stars >= 1 && progress[stages[index].id].stars <= 3) index++;
     return index;
   }
   function challengeDeal(stage, index) {
@@ -55,7 +62,7 @@
   function newChallenge(id) {
     const stage = challengeMap.get(id);
     if (!stage) return null;
-    return { ...newGame(() => 0), version: 3,
+    return { ...INITIAL_STATS, version: 3,
       board: stage.rows.map((row, r) => [...row].map((v, c) => v === '1' ? 1 + (r + c) % 6 : 0)),
       tray: challengeDeal(stage, 0), cutsLeft: stage.cuts,
       challenge: { id, revision: stage.revision, dealIndex: 1, maxBurst: 0, allClears: 0 } };
@@ -211,8 +218,16 @@
     return fullLines(next);
   }
   function newGame(random = Math.random) {
-    return { version: 5, board: emptyBoard(), tray: deal(random), score: 0, lines: 0,
-      moves: 0, combo: 0, misses: 0, maxCombo: 0, cutsLeft: CUTS_PER_GAME, over: false };
+    return { ...INITIAL_STATS, version: CLASSIC_VERSION, board: emptyBoard(), tray: deal(random), cutsLeft: CUTS_PER_GAME,
+      cutProgress: scoreCutProgress(0) };
+  }
+  function scoreCutProgress(score) {
+    if (score < FIRST_CUT_SCORE) return { earned: 0, points: score };
+    const afterFirst = score - FIRST_CUT_SCORE;
+    return { earned: 1 + Math.floor(afterFirst / CUT_SCORE_INTERVAL), points: afterFirst % CUT_SCORE_INTERVAL };
+  }
+  function pointsToNextCut(progress) {
+    return (progress.earned === 0 ? FIRST_CUT_SCORE : CUT_SCORE_INTERVAL) - progress.points;
   }
   function place(state, slot, row, col, random = Math.random) {
     const piece = state.tray[slot];
@@ -234,8 +249,12 @@
     const allClear = cleared.count > 0 && next.board.every(r => r.every(v => v === 0));
     const gained = shape.cells.length * 10 + 100 * cleared.count ** 2 * next.combo + (allClear ? 300 : 0);
     next.score += gained;
-    const cutsEarned = next.challenge ? 0 : Math.floor(next.score / CUT_REWARD_SCORE) - Math.floor(state.score / CUT_REWARD_SCORE);
-    next.cutsLeft += cutsEarned;
+    let cutsEarned = 0;
+    if (!next.challenge) {
+      next.cutProgress = scoreCutProgress(next.score);
+      cutsEarned = next.cutProgress.earned - state.cutProgress.earned;
+      next.cutsLeft += cutsEarned;
+    }
     next.lines += cleared.count;
     if (next.challenge) {
       next.challenge.maxBurst = Math.max(next.challenge.maxBurst, cleared.count);
@@ -248,20 +267,43 @@
     updateOver(next);
     return { state: next, gained, cutsEarned, cleared, placed, color: piece.color, allClear, newTray };
   }
+  function savedScoreCuts(value) {
+    if (value.version === CLASSIC_VERSION) {
+      const expected = scoreCutProgress(value.score);
+      if (value.cutProgress?.earned !== expected.earned || value.cutProgress?.points !== expected.points) return null;
+      return expected.earned + (value.legacyExtraCuts ?? 0);
+    }
+    const step = LEGACY_CUT_STEPS[value.version];
+    if (step) {
+      const progress = value.cutProgress;
+      if (!progress || !['earned', 'points'].every(key => Number.isSafeInteger(progress[key]) && progress[key] >= 0)) return null;
+      const atStart = value.version === 6 ? progress.earnedAtStart : 0;
+      if (!Number.isSafeInteger(atStart) || atStart < 0) return null;
+      const earnedThisRound = progress.earned - atStart;
+      if (earnedThisRound < 0 || earnedThisRound > Math.ceil(value.score / FIRST_CUT_SCORE) ||
+        progress.points >= FIRST_CUT_SCORE + progress.earned * step) return null;
+      return earnedThisRound;
+    }
+    const interval = LEGACY_CUT_INTERVALS[value.version];
+    return interval ? Math.floor(value.score / interval) : 0;
+  }
   function validState(value) {
-    if (!value || ![1, 2, 3, 4, 5].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
+    if (!value || ![1, 2, 3, 4, 5, 6, 7, 8, CLASSIC_VERSION].includes(value.version) || !Array.isArray(value.board) || value.board.length !== SIZE) return false;
     if (!value.board.every(row => Array.isArray(row) && row.length === SIZE && row.every(v => Number.isInteger(v) && v >= 0 && v <= 6))) return false;
     if (!Array.isArray(value.tray) || value.tray.length < 1 || value.tray.length > (value.version >= 4 ? 27 : 15) || value.tray.every(p => p === null)) return false;
     if (value.version === 1 && value.tray.length !== 3) return false;
     if (!value.tray.every(p => p === null || (getShape(p) && Number.isInteger(p.color) && p.color >= 1 && p.color <= 6))) return false;
     if (value.tray.reduce((sum, piece) => sum + (getShape(piece)?.cells.length || 0), 0) > 27) return false;
     if (!['score', 'lines', 'moves', 'combo', 'misses', 'maxCombo'].every(k => Number.isSafeInteger(value[k]) && value[k] >= 0)) return false;
-    const rewardInterval = value.version === 4 ? LEGACY_CUT_REWARD_SCORE : CUT_REWARD_SCORE;
+    if (value.legacyExtraCuts !== undefined && (value.version !== CLASSIC_VERSION || !Number.isSafeInteger(value.legacyExtraCuts) ||
+      value.legacyExtraCuts < 0 || value.legacyExtraCuts > Math.ceil(value.score / FIRST_CUT_SCORE))) return false;
     if (value.rewardedCutUsed !== undefined && typeof value.rewardedCutUsed !== 'boolean') return false;
-    if (value.rewardedCutUsed && (value.version !== 5 || value.challenge)) return false;
+    if (value.rewardedCutUsed && (value.version < 5 || value.challenge)) return false;
     if (value.adRoundId !== undefined && (typeof value.adRoundId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(value.adRoundId))) return false;
     if (value.adEndHandled !== undefined && typeof value.adEndHandled !== 'boolean') return false;
-    const cutBudget = CUTS_PER_GAME + (value.version >= 4 ? Math.floor(value.score / rewardInterval) : 0) + (value.rewardedCutUsed ? 1 : 0);
+    const earnedCuts = savedScoreCuts(value);
+    if (earnedCuts === null) return false;
+    const cutBudget = CUTS_PER_GAME + earnedCuts + (value.rewardedCutUsed ? 1 : 0);
     if (value.version >= 2 && (!Number.isSafeInteger(value.cutsLeft) || value.cutsLeft < 0 || value.cutsLeft > cutBudget)) return false;
     if (value.version === 3) {
       const challenge = value.challenge, stage = challengeMap.get(challenge?.id);
@@ -276,23 +318,26 @@
     // Old boards cannot be resumed against a different fixed deck/goal set.
     // Stable IDs let a retired puzzle restart at the same stage; earned records
     // live separately and are preserved by the UI.
-    if (value?.version === 3 && challengeMap.has(value.challenge?.id) &&
-      (value.challenge.revision === undefined || value.challenge.revision === 1)) return newChallenge(value.challenge.id);
+    if (value?.version === 3) {
+      const stage = challengeMap.get(value.challenge?.id), revision = value.challenge?.revision;
+      if (stage && ((revision === undefined && stage.difficulty === 'original') ||
+        (Number.isInteger(revision) && revision >= 1 && revision < stage.revision))) return newChallenge(stage.id);
+    }
     if (!validState(value)) return null;
     const next = copy(value);
-    if (next.version === 1 || next.version === 2) {
-      next.cutsLeft = (next.version === 1 ? CUTS_PER_GAME : next.cutsLeft) + Math.floor(next.score / CUT_REWARD_SCORE);
-      next.version = 5;
-    } else if (next.version === 4) {
-      // v4 already received one cut per 10,000 points. Credit only the extra
-      // 1,000-point milestones, preserving spent cuts and preventing reclaims.
-      next.cutsLeft += Math.floor(next.score / CUT_REWARD_SCORE) - Math.floor(next.score / LEGACY_CUT_REWARD_SCORE);
-      next.version = 5;
+    if (next.version !== 3 && next.version < CLASSIC_VERSION) {
+      const paid = savedScoreCuts(next);
+      next.cutProgress = scoreCutProgress(next.score);
+      const due = next.cutProgress.earned;
+      next.cutsLeft = (next.version === 1 ? CUTS_PER_GAME : next.cutsLeft) + Math.max(0, due - paid);
+      // Older rates could have paid more cuts. Keep that balance separate from future milestones.
+      if (paid > due) next.legacyExtraCuts = paid - due;
+      next.version = CLASSIC_VERSION;
     }
     updateOver(next);
     return next;
   }
-  return { SIZE, CUTS_PER_GAME, CUT_REWARD_SCORE, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
+  return { SIZE, CUTS_PER_GAME, pointsToNextCut, SHAPES, emptyBoard, getShape, deal, canPlace, placements, hasMoves,
     canContinue, canCut, canRewardCut, rewardCut, cutOptions, splitPiece, cut, fullLines, preview, newGame, place, validState, restore,
-    CHALLENGES, CHAPTERS, CHAPTER_SIZE, unlockedChallenge, newChallenge, challengeStatus };
+    CHALLENGES, CHALLENGE_TRACKS, CHAPTERS, CHAPTER_SIZE, unlockedChallenge, newChallenge, challengeStatus };
 });

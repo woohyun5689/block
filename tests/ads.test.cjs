@@ -60,89 +60,46 @@ test('save validation allows the single earned cut and rejects malformed reward 
   assert.equal(E.validState({...E.newChallenge(E.CHALLENGES[0].id), rewardedCutUsed: true}), false);
 });
 
-test('classic interstitials qualify after the first game and every subsequent completion', () => {
+test('every classic ending qualifies, including the first and consecutive short games', () => {
   let policy = P.restore();
-  for (let round = 1; round <= 4; round++) {
-    const now = 200000 * round;
-    const result = P.finishRound(policy, now, {mode: 'classic'});
-    assert.equal(result.eligible, true, `classic round ${round}`);
-    policy = P.shown(result.state, now, 'interstitial');
-    policy = P.restore(JSON.parse(JSON.stringify(policy)));
+  for (let round = 0; round < 5; round++) {
+    const result = P.finishRound(policy, 'classic', () => assert.fail('Classic must not roll a challenge interval'));
+    assert.equal(result.eligible, true);
+    assert.deepEqual(result.state, policy);
+    policy = P.restore(JSON.parse(JSON.stringify(result.state)));
   }
 });
 
-test('challenge interstitials start at the third completion and repeat every three completions', () => {
-  let policy = P.restore();
-  for (let round = 1; round <= 9; round++) {
-    const now = 200000 * round;
-    const result = P.finishRound(policy, now, {mode: 'challenge'});
-    assert.equal(result.eligible, round % 3 === 0, `round ${round}`);
-    policy = result.eligible ? P.shown(result.state, now, 'interstitial') : result.state;
-    policy = P.restore(JSON.parse(JSON.stringify(policy)));
+test('challenge intervals of two and three are sampled once per cycle and survive mode changes and reloads', () => {
+  for (const interval of [2, 3]) {
+    let samples = 0, policy = P.restore();
+    const random = () => { samples++; return interval === 2 ? 0.49 : 0.5; };
+    for (let round = 1; round <= interval; round++) {
+      const result = P.finishRound(policy, 'challenge', random);
+      assert.equal(result.eligible, round === interval);
+      assert.equal(result.state.challengeRoundsLeft, interval - round);
+      const classic = P.finishRound(result.state, 'classic', random);
+      assert.equal(classic.eligible, true);
+      policy = P.restore(JSON.parse(JSON.stringify(classic.state)));
+    }
+    assert.equal(samples, 1);
+    for (let round = 0; round < 3; round++) {
+      const waiting = P.finishRound(policy, 'challenge', random);
+      assert.equal(waiting.eligible, true, 'an unavailable or failed show stays due for the next challenge');
+      policy = waiting.state;
+    }
+    assert.equal(samples, 1);
   }
 });
 
-test('switching from classic keeps the existing challenge completion interval', () => {
-  const classic = P.finishRound(P.restore(), 200000, {mode: 'classic'});
-  let policy = P.restore(JSON.parse(JSON.stringify(P.shown(classic.state, 200000, 'interstitial'))));
-  for (let round = 1; round <= 3; round++) {
-    const result = P.finishRound(policy, 400000, {mode: 'challenge'});
-    assert.equal(result.eligible, round === 3, `challenge round ${round} after classic ad`);
-    policy = result.state;
+test('legacy mixed-mode counts start a new challenge interval', () => {
+  for (const old of [{ rounds: 20, sinceAd: 8 }, { version: 2, rounds: 20, sinceAd: 2, lastFullscreen: 123 }]) {
+    assert.deepEqual(P.restore(old), P.restore());
+    assert.equal(P.finishRound(old, 'challenge', () => 0).eligible, false);
   }
-});
-
-test('classic still observes the fullscreen cooldown when the completion count is low', () => {
-  const first = P.finishRound(P.restore(), 200000, {mode: 'classic'});
-  const afterAd = P.shown(first.state, 200000, 'interstitial');
-  assert.equal(P.finishRound(afterAd, 379999, {mode: 'classic'}).eligible, false);
-  assert.equal(P.finishRound(afterAd, 380000, {mode: 'classic'}).eligible, true);
-});
-
-test('upgrading counts initial rounds without resetting an existing ad interval', () => {
-  const beforeThird = {rounds: 2, sinceAd: 0, lastFullscreen: 0};
-  assert.equal(P.finishRound(beforeThird, 200000).eligible, true);
-  const pastThird = {rounds: 3, sinceAd: 0, lastFullscreen: 0};
-  assert.equal(P.finishRound(pastThird, 200000).eligible, true);
-  let afterAd = {rounds: 6, sinceAd: 0, lastFullscreen: 200000};
-  for (let round = 1; round <= 3; round++) {
-    const result = P.finishRound(afterAd, 400000);
-    assert.equal(result.eligible, round === 3);
-    afterAd = P.restore(JSON.parse(JSON.stringify(result.state)));
+  for (const invalid of [-1, 1.5, 3, '2']) {
+    assert.deepEqual(P.restore({ version: 3, challengeRoundsLeft: invalid }), P.restore());
   }
-  const afterNewFirstAd = P.shown(P.finishRound(beforeThird, 200000).state, 200000, 'interstitial');
-  assert.equal(P.restore(afterNewFirstAd).sinceAd, 0, 'new saves must not repeat the legacy migration');
-});
-
-test('a skipped third-round ad remains eligible at the next permitted round end', () => {
-  const beforeThird = P.finishRound(P.finishRound(P.restore(), 200000).state, 200000).state;
-  for (const options of [{rewarded: true}, {recoverable: true}]) {
-    const third = P.finishRound(beforeThird, 200000, options);
-    assert.equal(third.eligible, false);
-    assert.equal(P.finishRound(third.state, 400000).eligible, true);
-  }
-  const unavailable = P.finishRound(beforeThird, 200000);
-  assert.equal(unavailable.eligible, true);
-  assert.equal(P.finishRound(unavailable.state, 400000).eligible, true, 'only a shown ad resets the interval');
-  const recentReward = P.shown(beforeThird, 200000, 'rewarded');
-  const tooSoon = P.finishRound(recentReward, 379999);
-  assert.equal(tooSoon.eligible, false);
-  assert.equal(P.finishRound(tooSoon.state, 380000).eligible, true);
-});
-
-test('rewarded/rescuable rounds and the three-minute cooldown suppress interstitials', () => {
-  const ready = {...P.restore(), rounds: 8, sinceAd: 5, lastFullscreen: 200000};
-  const afterReward = P.shown(ready, 500000, 'rewarded');
-  assert.equal(afterReward.sinceAd, 5);
-  for (const mode of ['classic', 'challenge']) {
-    assert.equal(P.finishRound(ready, 379999, {mode}).eligible, false);
-    assert.equal(P.finishRound(ready, 380000, {mode}).eligible, true);
-    assert.equal(P.finishRound(ready, 500000, {mode, rewarded: true}).eligible, false);
-    assert.equal(P.finishRound(ready, 500000, {mode, recoverable: true}).eligible, false);
-    assert.equal(P.finishRound(ready, 100000, {mode}).eligible, false, 'clock rollback must not bypass cooldown');
-    assert.equal(P.finishRound(afterReward, 600000, {mode}).eligible, false);
-  }
-  assert.deepEqual(P.restore({rounds: -1, sinceAd: NaN, lastFullscreen: 'bad'}), P.restore());
 });
 
 function harness() {
@@ -188,6 +145,26 @@ test('visible ads hold the input lock until dismissed; duplicate results are har
   h.receive({type: 'result', id, status: 'rewarded'});
   h.receive({type: 'result', id, status: 'dismissed'});
   assert.equal((await done).status, 'rewarded');
+});
+
+test('only the confirmed display of the requested interstitial starts a new challenge cycle', async () => {
+  const h = harness();
+  let policy = { version: 3, challengeRoundsLeft: 0 }, shown = 0;
+  const onShown = () => { shown++; policy = P.restore(); };
+  const failed = h.client.interstitial('first', onShown);
+  h.receive({ type: 'result', id: h.sent[0].id, status: 'unavailable' });
+  await failed;
+  h.receive({ type: 'shown', id: h.sent[0].id, format: 'interstitial' });
+  assert.equal(shown, 0); assert.equal(policy.challengeRoundsLeft, 0);
+  const done = h.client.interstitial('second', onShown);
+  const id = h.sent[1].id;
+  h.receive({ type: 'shown', id, format: 'rewarded' });
+  assert.equal(shown, 0);
+  h.receive({ type: 'shown', id, format: 'interstitial' });
+  h.receive({ type: 'shown', id, format: 'interstitial' });
+  assert.equal(shown, 1); assert.equal(policy.challengeRoundsLeft, null);
+  h.receive({ type: 'result', id, status: 'dismissed' });
+  await done;
 });
 
 test('native startup failure times out without a late interstitial retry', async () => {

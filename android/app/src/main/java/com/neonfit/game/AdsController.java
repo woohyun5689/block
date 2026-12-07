@@ -44,7 +44,6 @@ import java.util.UUID;
 /** Native ads are isolated from the offline, origin-restricted game WebView. */
 final class AdsController {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
-    private static final long COOLDOWN_MS = 180_000L;
     private static final long MAX_AD_AGE_MS = 55 * 60_000L;
     private static final long RETRY_MS = 60_000L;
     private final Activity activity;
@@ -287,9 +286,7 @@ final class AdsController {
     }
 
     private void showInterstitial(String id, String roundId) {
-        long elapsed = System.currentTimeMillis() - preferences.getLong("lastFullscreen", 0);
-        if (!canShow() || interstitial == null || !fresh(interstitialAt) || elapsed < COOLDOWN_MS ||
-                seen("rewardedRounds", roundId) || seen("interstitialRounds", roundId)) {
+        if (!canShow() || interstitial == null || !fresh(interstitialAt) || seen("interstitialRounds", roundId)) {
             result(id, "unavailable"); loadAds(); sendStatus(); return;
         }
         InterstitialAd ad = interstitial; interstitial = null; setShowing(true);
@@ -307,7 +304,6 @@ final class AdsController {
     }
 
     private void shown(String id, String format) {
-        preferences.edit().putLong("lastFullscreen", System.currentTimeMillis()).apply();
         send(object("type", "shown", "id", id, "format", format));
     }
     private void finish(String id, String status) {

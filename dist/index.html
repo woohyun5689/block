@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080d21">
-  <meta name="description" content="네온핏 — 빛나는 유리 블록을 레이저로 잘라 맞추는 8×8 퍼즐. 클래식과 10개 챕터, 200개 챌린지에서 새로운 한 수를 찾아보세요.">
+  <meta name="description" content="네온핏 — 빛나는 유리 블록을 레이저로 잘라 맞추는 8×8 퍼즐. 클래식과 두 난이도의 챌린지 400개를 플레이하세요.">
   <title>네온핏 — NEON FIT</title>
   <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/app-icon-512.png" type="image/png" sizes="512x512">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="i18n.js" defer></script>
   <script src="challenges.js" defer></script>
+  <script src="easy-challenges.js" defer></script>
   <script src="engine.js" defer></script>
   <script src="ad-policy.js" defer></script>
   <script src="ads.js" defer></script>
@@ -91,10 +92,10 @@
             </button>
             <button class="mode-choice mode-choice-challenge" id="choose-challenge" aria-labelledby="challenge-choice-title challenge-choice-action" aria-describedby="challenge-choice-description challenge-choice-status">
               <span class="mode-choice-number" aria-hidden="true">02</span>
-              <span class="mode-choice-copy"><strong id="challenge-choice-title">챌린지</strong><span id="challenge-choice-description"><span id="choice-stage-total">200개 스테이지</span> · 배치 순서를 읽는 퍼즐</span></span>
-              <span class="mode-choice-record"><span>클리어</span><strong id="challenge-choice-record">0 / 200</strong></span>
-              <span class="mode-choice-status" id="challenge-choice-status">★ 0 / 600 · 10개 챕터</span>
-              <span class="mode-choice-action"><span id="challenge-choice-action">도전</span><svg><use href="#i-arrow"/></svg></span>
+              <span class="mode-choice-copy"><strong id="challenge-choice-title">챌린지</strong><span id="challenge-choice-description">정해진 배치 횟수 안에 목표를 달성하세요.</span></span>
+              <span class="mode-choice-record"><span>클리어</span><strong id="challenge-choice-record">0 / 400</strong></span>
+              <span class="mode-choice-status" id="challenge-choice-status"></span>
+              <span class="mode-choice-action"><span id="challenge-choice-action">난이도 선택</span><svg><use href="#i-arrow"/></svg></span>
             </button>
           </div>
         </div>
@@ -112,8 +113,8 @@
       <p class="save-warning" id="save-warning" role="status" hidden></p>
       <section class="challenge-panel" id="challenge-panel" aria-label="현재 챌린지" hidden>
         <div class="challenge-heading"><div><span class="eyebrow" id="stage-number">CH 01 · STAGE 001 / 200</span><h1 id="stage-title">교차 점화 001</h1></div><button class="stage-select-button" id="goals-button">목표</button><button class="stage-select-button" id="stage-select-button">스테이지 <svg><use href="#i-arrow"/></svg></button></div>
+        <p class="challenge-tip" id="challenge-tip"><strong>클리어 목표</strong> <span id="objective-text"></span></p>
         <div class="challenge-mission"><div id="challenge-goals"></div><div class="moves-counter" id="moves-counter"><span>남은 배치</span><strong id="moves-left">9</strong><span id="moves-total">/ 9회</span></div></div>
-        <p class="challenge-tip" id="challenge-tip"></p>
         <p class="challenge-tip" id="challenge-update-note" role="status" hidden>더 어려워진 새 퍼즐로 다시 시작해요. 획득한 별과 열린 스테이지는 그대로예요.</p>
       </section>
       <div class="game-card">
@@ -142,6 +143,15 @@
   <div id="drag-ghost" aria-hidden="true"></div>
   <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
 
+  <dialog id="difficulty-dialog" aria-labelledby="difficulty-title">
+    <div class="dialog-top"><h2 id="difficulty-title">챌린지 난이도</h2><button class="icon-button close-dialog" aria-label="닫기">×</button></div>
+    <p class="dialog-lead">제한된 배치 안에 목표를 모두 달성하면 다음 스테이지가 열려요. 적은 배치로 깨면 별을 더 받아요.</p>
+    <div class="difficulty-options">
+      <button id="play-easy" class="difficulty-choice"><strong>쉬움</strong><span>두 줄 지우기부터 콤보와 복합 목표까지</span><small id="easy-choice-progress"></small><span class="difficulty-preview" id="easy-choice-goal"></span></button>
+      <button id="play-original" class="difficulty-choice"><strong>오리지널</strong><span>보드를 비우며 줄·콤보·점수 목표에 도전해요</span><small id="original-choice-progress"></small><span class="difficulty-preview" id="original-choice-goal"></span></button>
+    </div>
+  </dialog>
+
   <dialog id="goals-dialog" aria-labelledby="goals-title"><div class="dialog-top"><h2 id="goals-title">도전 목표</h2><button class="icon-button close-dialog" aria-label="닫기">×</button></div><div id="goals-detail"></div><p id="goals-tip"></p><button class="primary-button close-dialog">계속 플레이</button></dialog>
   <dialog id="privacy-policy-dialog" aria-labelledby="privacy-policy-title"><div class="options-heading"><h2 id="privacy-policy-title">개인정보처리방침</h2><button class="icon-button close-dialog" aria-label="닫기">×</button></div><iframe src="privacy.html" title="개인정보처리방침" scrolling="no"></iframe></dialog>
   <dialog id="options-dialog" aria-labelledby="options-title">
@@ -159,15 +169,15 @@
   </dialog>
 
   <dialog id="rules-dialog" aria-labelledby="rules-title"><div class="dialog-top"><span class="eyebrow">HOW TO PLAY</span><button class="icon-button close-dialog" aria-label="플레이 방법 닫기"><svg><use href="#i-close"/></svg></button></div><h2 id="rules-title">한 줄만 채우면, 팡!</h2><p class="dialog-lead">간단한 규칙으로 즐기는 나만의 블록 퍼즐.</p>
-    <p class="dialog-lead"><b>클래식</b>은 최고 기록에, <b>챌린지</b>는 10개 챕터의 200개 고정 퍼즐에 도전해요. 제한된 배치 횟수 안에 모든 목표를 달성하면 성공! 적은 배치로 성공할수록 별을 더 받고, 다음 스테이지가 열려요. 클래식은 컷 3회로 시작하며 현재 판의 점수 1,000점마다 1회를 추가로 받아요. 챌린지는 스테이지에 따라 0~2회입니다. 자르기는 배치 횟수를 쓰지 않지만, 잘린 조각은 놓을 때마다 한 번씩 사용해요. 모드를 전환해도 각 플레이는 따로 저장돼요.</p>
-    <ol class="rules-list"><li><strong>8×8 보드에 배치</strong><p>블록을 끌어 놓거나, 블록 선택 후 모양의 왼쪽 위가 올 칸을 누르세요. 회전하거나 겹쳐 놓을 수 없어요.</p></li><li><strong>가로·세로 한 줄 완성</strong><p>색에 상관없이 8칸을 채우면 줄이 사라져요. 동시에 여러 줄도 지울 수 있고, 남은 블록은 그대로 있어요.</p></li><li><strong>연결선을 잘라 두 조각 만들기</strong><p>‘블록 자르기’를 누르고 자를 블록을 고른 뒤, 블록 사이의 점선을 선택하세요. 선택한 가로·세로 연결선을 따라 정확히 두 조각으로 나뉘어요. 5칸 막대는 2칸과 3칸으로 나눌 수 있어요. 모든 칸과 방향은 그대로 유지됩니다. 클래식은 3회로 시작하고 1,000점·2,000점·3,000점처럼 1천 점을 달성할 때마다 1회씩 추가돼요. 남은 횟수는 3회를 넘어 쌓을 수 있어요. 챌린지는 스테이지마다 정해진 0~2회이며, 확정할 때만 횟수를 사용해요.</p></li><li><strong>모든 조각을 놓고 다음 세트로</strong><p>잘린 조각까지 모두 놓으면 새 블록 3개가 나와요. 남은 컷 횟수로도 배치할 수 있는 조각을 만들 수 없으면 게임이 끝나요. 자르기 자체는 점수·콤보·배치 횟수를 바꾸지 않아요.</p></li></ol>
+    <p class="dialog-lead"><b>클래식</b>은 최고 기록에, <b>챌린지</b>는 쉬움과 오리지널에 각각 200개의 퍼즐이 있어요. 제한된 배치 횟수 안에 모든 목표를 달성하면 성공! 적은 배치로 성공할수록 별을 더 받고, 다음 스테이지가 열려요. 클래식은 자르기 3회로 시작해요. 한 판에서 1,000점에 자르기 1회를 받고, 이후에는 2,000점을 더 모을 때마다 1회씩 받아요. 챌린지는 스테이지에 따라 0~2회입니다. 자르기는 배치 횟수를 쓰지 않지만, 잘린 조각은 놓을 때마다 한 번씩 사용해요. 모드를 전환해도 각 플레이는 따로 저장돼요.</p>
+    <ol class="rules-list"><li><strong>8×8 보드에 배치</strong><p>블록을 끌어 놓거나, 블록 선택 후 모양의 왼쪽 위가 올 칸을 누르세요. 회전하거나 겹쳐 놓을 수 없어요.</p></li><li><strong>가로·세로 한 줄 완성</strong><p>색에 상관없이 8칸을 채우면 줄이 사라져요. 동시에 여러 줄도 지울 수 있고, 남은 블록은 그대로 있어요.</p></li><li><strong>연결선을 잘라 두 조각 만들기</strong><p>‘블록 자르기’를 누르고 자를 블록을 고른 뒤, 블록 사이의 점선을 선택하세요. 선택한 가로·세로 연결선을 따라 정확히 두 조각으로 나뉘어요. 5칸 막대는 2칸과 3칸으로 나눌 수 있어요. 모든 칸과 방향은 그대로 유지됩니다. 클래식은 한 판의 총점이 1,000점, 3,000점, 5,000점, 7,000점에 도달할 때마다 자르기 1회를 받아요. 이후에도 2,000점마다 1회씩 받고, 새 판은 0점에서 다시 시작해요. 챌린지는 스테이지마다 정해진 0~2회이며, 확정할 때만 횟수를 사용해요.</p></li><li><strong>모든 조각을 놓고 다음 세트로</strong><p>잘린 조각까지 모두 놓으면 새 블록 3개가 나와요. 남은 컷 횟수로도 배치할 수 있는 조각을 만들 수 없으면 게임이 끝나요. 자르기 자체는 점수·콤보·배치 횟수를 바꾸지 않아요.</p></li></ol>
     <details class="score-rules"><summary>이 버전의 점수와 콤보</summary><p>배치한 칸당 <b>10점</b> + <b>100 × 동시에 지운 줄 수² × 현재 콤보</b>. 보드를 전부 비우면 <b>300점</b>을 더 받아요.</p><p>줄을 지울 때마다 콤보가 1씩 증가해요. 줄을 지우지 않고 3번 연속 배치하면 콤보가 초기화돼요. 시간 제한은 없어요.</p><p>Block Blast의 핵심 규칙을 참고한 독립 구현입니다. 점수와 블록 생성 방식은 이 버전의 자체 규칙이에요. <a href="https://play.google.com/store/apps/details?id=com.block.juggle&hl=ko" target="_blank" rel="noopener noreferrer">공식 게임 설명 ↗</a></p></details>
     <button class="primary-button close-dialog">좋아요, 시작할게요 <svg><use href="#i-arrow"/></svg></button>
   </dialog>
   <dialog id="cut-dialog" aria-labelledby="cut-title"><div class="dialog-top"><span class="eyebrow">LASER CUT</span><button class="icon-button" id="cut-step-back" aria-label="연결선 다시 선택">←</button><button class="icon-button close-dialog" aria-label="자르기 취소"><svg><use href="#i-close"/></svg></button></div><h2 id="cut-title">레이저 컷</h2><p class="dialog-lead">자르고 싶은 연결선을 누르세요.<br>두 조각의 모양을 미리 볼 수 있어요.</p><div class="cut-workspace"><div class="cut-editor"><span class="editor-label" aria-hidden="true">CUT & FIT</span><div id="cut-grid" role="group" aria-label="자를 연결선 선택"></div></div><div class="cut-results"><div class="cut-result-heading"><span>자른 뒤의 두 조각</span><span id="cut-piece-count">미리보기</span></div><div id="cut-preview" aria-live="polite"><p>연결선을 눌러 결과를 확인하세요.</p></div><p class="cut-cost" id="cut-cost">확정할 때만 컷 1회를 사용해요.</p></div></div><div class="dialog-actions"><button class="secondary-button close-dialog">취소</button><button class="primary-button" id="confirm-cut" disabled><svg><use href="#i-cut"/></svg>레이저 컷 · 1회</button></div></dialog>
   <dialog id="stages-dialog" aria-labelledby="stages-title">
-    <div class="dialog-top"><span class="eyebrow">THE NEON CHALLENGE</span><button class="icon-button close-dialog" aria-label="스테이지 선택 닫기"><svg><use href="#i-close"/></svg></button></div>
-    <h2 id="stages-title">200개의 빛을 향해.</h2><p class="dialog-lead">20개씩, 10개의 챕터. 한 수씩 다음 도전을 열어보세요.</p>
+    <div class="dialog-top"><button class="stage-select-button" id="change-difficulty" aria-haspopup="dialog">난이도 변경</button><button class="icon-button close-dialog" aria-label="스테이지 선택 닫기"><svg><use href="#i-close"/></svg></button></div>
+    <h2 id="stages-title">스테이지 선택</h2>
     <div class="challenge-collection"><span id="stages-completed">0 / 200 클리어</span><strong id="stars-collected">★ 0 / 600</strong></div>
     <nav class="chapter-nav" aria-label="챕터 이동"><button id="chapter-prev" aria-label="이전 챕터">←</button><select id="chapter-select" aria-label="챕터 선택"></select><button id="chapter-next" aria-label="다음 챕터">→</button></nav>
     <div class="chapter-heading"><h3 id="chapter-title">교차하는 빛</h3><span id="chapter-difficulty">도전</span><span id="chapter-position">1 / 10 챕터</span></div>
@@ -178,7 +188,7 @@
     <p class="stage-note">다른 스테이지를 시작하면 현재 도전은 초기화돼요. 획득한 별과 클리어 기록은 유지됩니다.</p>
   </dialog>
   <dialog id="challenge-result-dialog" aria-labelledby="challenge-result-title"><div class="dialog-top"><span class="eyebrow" id="challenge-result-eyebrow">STAGE CLEAR</span><button class="icon-button close-dialog" aria-label="챌린지 결과 닫기"><svg><use href="#i-close"/></svg></button></div><div class="result-stars" id="result-stars" aria-label="별 3개">★★★</div><h2 id="challenge-result-title">스테이지 클리어!</h2><p class="dialog-lead" id="challenge-result-message"></p><div class="result-goals" id="result-goals"></div><div class="final-stats"><span>사용한 배치 <b id="result-moves">0회</b></span><span>획득 점수 <b id="result-score">0</b></span></div><p class="star-guide" id="star-guide"></p><button class="primary-button" id="challenge-next">다음 스테이지 <svg><use href="#i-arrow"/></svg></button><div class="dialog-actions result-actions"><button class="secondary-button" id="challenge-retry">다시 도전</button><button class="secondary-button" id="challenge-stages">스테이지 선택</button></div></dialog>
-  <dialog id="restart-dialog" aria-labelledby="restart-title"><div class="dialog-symbol"><svg><use href="#i-refresh"/></svg></div><h2 id="restart-title">새롭게 시작할까요?</h2><p class="dialog-lead" id="restart-description">현재 플레이는 초기화되고,<br>최고 기록은 그대로 남아요.</p><div class="dialog-actions"><button class="secondary-button close-dialog">계속 플레이</button><button class="primary-button" id="confirm-restart">새 게임 시작</button></div></dialog>
+  <dialog id="restart-dialog" aria-labelledby="restart-title"><div class="dialog-symbol"><svg><use href="#i-refresh"/></svg></div><h2 id="restart-title">새롭게 시작할까요?</h2><p class="dialog-lead" id="restart-description">새 보드에서 자르기 3회로 시작해요. 첫 보상은 1,000점이고 최고 기록은 보관돼요.</p><div class="dialog-actions"><button class="secondary-button close-dialog">계속 플레이</button><button class="primary-button" id="confirm-restart">새 게임 시작</button></div></dialog>
   <dialog id="gameover-dialog" aria-labelledby="gameover-title"><div class="dialog-top"><span class="eyebrow">NICE PLAY!</span><button class="icon-button close-dialog" aria-label="결과 닫기"><svg><use href="#i-close"/></svg></button></div><div class="dialog-symbol trophy"><svg><use href="#i-cup"/></svg></div><h2 id="gameover-title">멋진 한 판이었어요!</h2><p class="dialog-lead">남은 블록을 놓을 공간이 없어요.<br>다음엔 더 높은 기록에 도전해 볼까요?</p><div class="final-score"><span>이번 점수</span><strong id="final-score">0</strong><span id="record-message"></span></div><div class="final-stats"><span>지운 줄 <b id="final-lines">0</b></span><span>최고 콤보 <b id="final-combo">0×</b></span></div><button class="primary-button" id="play-again">한 판 더 하기 <svg><use href="#i-arrow"/></svg></button></dialog>
 </body>
 </html>

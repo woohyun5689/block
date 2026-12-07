@@ -1,13 +1,13 @@
 {
   "name": "block-blaster",
-  "version": "1.2.8",
+  "version": "1.3.0",
   "private": true,
   "description": "A dependency-free HTML5 block puzzle in Korean, English, Japanese, and Simplified Chinese.",
   "scripts": {
     "start": "node server.cjs",
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check dist/i18n.js && node --check dist/challenges.js && node --check dist/engine.js && node --check dist/ad-policy.js && node --check dist/ads.js && node --check dist/viewport.js && node --check dist/privacy.js && node --check dist/game.js",
-    "generate:challenges": "node scripts/generate-challenges.cjs",
+    "check": "node --check dist/i18n.js && node --check dist/challenges.js && node --check dist/easy-challenges.js && node --check dist/engine.js && node --check dist/ad-policy.js && node --check dist/ads.js && node --check dist/viewport.js && node --check dist/privacy.js && node --check dist/game.js",
+    "generate:challenges": "node scripts/generate-challenges.cjs && node scripts/generate-easy-challenges.cjs",
     "android:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1",
     "icons:generate": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-icons.ps1"
   }

@@ -1,24 +1,32 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../dist/engine.js');
-const solutions = require('./fixtures/challenge-solutions.json');
+const solutions = { ...require('./fixtures/challenge-solutions.json'), ...require('./fixtures/easy-solutions.json') };
 
-test('catalog contains exactly 200 stable IDs and ten complete chapters', () => {
-  assert.equal(E.CHALLENGES.length, 200);
-  assert.equal(new Set(E.CHALLENGES.map(stage => stage.id)).size, 200);
-  assert.equal(new Set(E.CHALLENGES.map(stage => stage.rows.join('/'))).size, 200);
-  assert.equal(E.CHAPTERS.length, 10); assert.equal(E.CHAPTER_SIZE, 20);
-  assert.equal(Object.keys(solutions).length, 200);
+test('each difficulty has 200 distinct puzzles and its own ten chapters', () => {
+  assert.equal(E.CHALLENGES.length, 400);
+  assert.equal(new Set(E.CHALLENGES.map(stage => stage.id)).size, 400);
+  assert.equal(new Set(E.CHALLENGES.map(stage => stage.rows.join('/'))).size, 400);
+  assert.equal(E.CHAPTER_SIZE, 20);
+  assert.equal(Object.keys(solutions).length, 400);
+  for (const [level, track] of Object.entries(E.CHALLENGE_TRACKS)) {
+    assert.equal(track.chapters.length, 10); assert.equal(track.stages.length, 200);
+    for (const chapter of track.chapters) {
+      const stages = track.stages.filter(stage => stage.chapter === chapter.id);
+      assert.equal(stages.length, 20); assert.ok(stages.every(stage => stage.difficulty === level));
+      assert.equal(stages[0].number, chapter.start); assert.equal(stages.at(-1).number, chapter.end);
+    }
+  }
+  const original = E.CHALLENGE_TRACKS.original.stages;
   for (const [index, chapter] of E.CHAPTERS.entries()) {
-    const stages = E.CHALLENGES.filter(stage => stage.chapter === chapter.id);
-    assert.equal(stages.length, 20);
-    assert.equal(stages[0].number, chapter.start); assert.equal(stages.at(-1).number, chapter.end);
+    const stages = original.filter(stage => stage.chapter === chapter.id);
     if (index > 0) {
-      const previous = E.CHALLENGES.filter(stage => stage.chapter === chapter.id - 1);
+      const previous = original.filter(stage => stage.chapter === chapter.id - 1);
       assert.ok(stages.reduce((n, s) => n + s.par, 0) > previous.reduce((n, s) => n + s.par, 0), 'reference solutions grow longer by chapter');
     }
   }
-  assert.equal(E.CHALLENGES.at(-1).id, 'stage-200');
+  assert.equal(original.at(-1).id, 'stage-200');
+  assert.equal(E.CHALLENGE_TRACKS.easy.stages.at(-1).id, 'easy-200');
   assert.deepEqual(E.CHALLENGES.slice(0, 6).map(stage => stage.id), ['first-light', 'double-line', 'cut-and-fit', 'combo-relay', 'all-clear', 'neon-master']);
 });
 
@@ -69,7 +77,7 @@ test('old six-stage progress unlocks stage 7 and chapter boundaries advance one 
 });
 
 test('late-stage saves enforce their individual move and cut budgets', () => {
-  const stage = E.CHALLENGES.at(-1), state = E.newChallenge(stage.id);
+  const stage = E.CHALLENGE_TRACKS.original.stages.at(-1), state = E.newChallenge(stage.id);
   assert.equal(state.cutsLeft, 2);
   const nearEnd = { ...state, moves: stage.moves - 1 };
   const pieceSlot = nearEnd.tray.findIndex(piece => E.placements(nearEnd.board, piece).length > 0);
@@ -79,4 +87,15 @@ test('late-stage saves enforce their individual move and cut budgets', () => {
   assert.equal(E.restore({ ...state, moves: stage.moves + 1 }), null);
   assert.equal(E.restore({ ...state, cutsLeft: 4 }), null);
   assert.equal(E.restore({ ...state, challenge: { ...state.challenge, id: 'stage-201' } }), null);
+});
+
+test('easy and original unlock independently across every chapter boundary', () => {
+  const progress = { 'first-light': { stars: 2 } };
+  for (let i = 0; i < 200; i++) {
+    assert.equal(E.unlockedChallenge(progress, 'easy'), i);
+    assert.equal(E.unlockedChallenge(progress, 'original'), 1);
+    progress[E.CHALLENGE_TRACKS.easy.stages[i].id] = { stars: 1 };
+  }
+  assert.equal(E.unlockedChallenge(progress, 'easy'), 199);
+  assert.equal(E.unlockedChallenge(progress), 1);
 });

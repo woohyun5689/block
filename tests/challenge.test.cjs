@@ -89,7 +89,7 @@ test('invalid challenge saves are rejected; classic saves stay separate', () => 
     { ...state, challenge: { ...state.challenge, revision: 999 } }
   ]) assert.equal(E.restore(bad), null);
   assert.equal(E.newChallenge('missing'), null);
-  const classic = E.newGame(); assert.equal(classic.version, 5);
+  const classic = E.newGame(); assert.equal(classic.version, 9);
   assert.equal(E.challengeStatus(classic), null); assert.deepEqual(E.restore(classic), classic);
 });
 
@@ -102,7 +102,26 @@ test('retired challenge saves restart the same stable stage without reusing an o
   assert.equal(JSON.stringify(legacy), before);
   legacy.challenge.revision = 1;
   assert.deepEqual(E.restore(legacy), E.newChallenge('stage-180'));
+  legacy.challenge.revision = 2;
+  assert.deepEqual(E.restore(legacy), E.newChallenge('stage-180'));
+  const first = E.newChallenge('first-light');
+  const [action, ...args] = solutions[first.challenge.id][0];
+  const played = E[action](first, ...args).state;
+  assert.equal(played.challenge.revision, 2);
+  assert.deepEqual(E.restore(played), played);
   legacy.challenge.id = 'missing'; assert.equal(E.restore(legacy), null);
+});
+
+test('a saved easy puzzle from before the rebalance restarts at the same stage', () => {
+  const stage = E.newChallenge('easy-125');
+  const retired = { ...stage, board: E.emptyBoard(), moves: 1, score: 200, cutsLeft: 2,
+    challenge: { ...stage.challenge, revision: 1 } };
+  assert.deepEqual(E.restore(retired), stage);
+  assert.deepEqual(E.restore({ ...retired, challenge: { ...retired.challenge, revision: 2 } }), stage);
+  assert.deepEqual(E.restore({ ...retired, challenge: { ...retired.challenge, revision: 3 } }), stage);
+  assert.equal(E.restore({ ...retired, challenge: { ...retired.challenge, revision: 999 } }), null);
+  const first = E.place(E.newChallenge('easy-001'), 1, 3, 2).state;
+  assert.deepEqual(E.restore(first), first, 'the unchanged opening puzzle still resumes in place');
 });
 
 test('random challenge play always terminates within the placement and cut budgets', () => {

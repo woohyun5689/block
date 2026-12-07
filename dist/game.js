@@ -13,7 +13,11 @@
   const compactPieces = () => matchMedia('(max-width:599px) and (max-height:420px)').matches;
   const V = window.NeonViewport;
   const SAVE_KEY = 'block-blaster.game.v1', BEST_KEY = 'block-blaster.best.v1', SOUND_KEY = 'block-blaster.sound.v1';
-  const CHALLENGE_KEY = 'block-blaster.challenge.v1', PROGRESS_KEY = 'block-blaster.progress.v1', MODE_KEY = 'block-blaster.mode.v1';
+  const MODE_KEY = 'block-blaster.mode.v1';
+  const DIFFICULTY_KEY = 'block-blaster.difficulty.v1';
+  const challengeKeys = { original: 'block-blaster.challenge.v1', easy: 'block-blaster.challenge.easy.v1' };
+  const recordKeys = { original: 'block-blaster.progress.v1', easy: 'block-blaster.progress.easy.v1' };
+  const difficultyNames = { easy: '쉬움', original: '오리지널' };
   const colorNames = ['', '보라', '시안', '핑크', '라벤더', '파랑', '민트'];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let storageAvailable = true;
@@ -29,16 +33,19 @@
   const resultAdNote = document.createElement('p');
   resultAdNote.className = 'ad-note'; resultAdNote.id = 'result-ad-note'; resultAdNote.hidden = true;
   $('gameover-dialog').querySelector('.dialog-body').append(resultAdNote);
-  const progress = {};
-  const savedProgress = readJSON(PROGRESS_KEY);
-  E.CHALLENGES.forEach(stage => {
-    const record = savedProgress?.[stage.id];
-    if (record && Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 3 &&
-      Number.isSafeInteger(record.moves) && record.moves > 0 &&
-      Number.isSafeInteger(record.score) && record.score >= 0) progress[stage.id] = record;
-  });
-  function unlockedStage() {
-    return E.unlockedChallenge(progress);
+  function readRecords(level) {
+    const saved = readJSON(recordKeys[level]), records = {};
+    for (const stage of E.CHALLENGE_TRACKS[level].stages) {
+      const record = saved?.[stage.id];
+      if (record && Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 3 &&
+        Number.isSafeInteger(record.moves) && record.moves > 0 &&
+        Number.isSafeInteger(record.score) && record.score >= 0) records[stage.id] = record;
+    }
+    return records;
+  }
+  const progress = { ...readRecords('original'), ...readRecords('easy') };
+  function unlockedStage(level = difficulty) {
+    return E.unlockedChallenge(progress, level);
   }
   let STAGES_PER_PAGE = 4;
   let stagePage = 0, stageCardPage = 0;
@@ -50,12 +57,25 @@
   let audioContext, hintTimer, endTimer, gainTimer, unlockTimer, initialBest = best;
   let classicState = E.restore(readJSON(SAVE_KEY));
   if (!classicState || classicState.challenge) classicState = E.newGame();
-  const savedChallenge = readJSON(CHALLENGE_KEY);
-  let challengeState = E.restore(savedChallenge);
-  const challengeUpdated = !!challengeState && savedChallenge?.challenge?.revision !== challengeState.challenge?.revision;
-  if (!challengeState?.challenge || E.CHALLENGES.findIndex(stage => stage.id === challengeState.challenge.id) > unlockedStage()) challengeState = null;
+  const challengeStates = {};
+  const updatedStageIds = new Set();
+  for (const [level, key] of Object.entries(challengeKeys)) {
+    const saved = readJSON(key), restored = E.restore(saved);
+    if (!restored?.challenge) continue;
+    const index = E.CHALLENGE_TRACKS[level].stages.findIndex(stage => stage.id === restored.challenge.id);
+    if (index < 0 || index > unlockedStage(level)) continue;
+    challengeStates[level] = restored;
+    if (saved.challenge.revision !== restored.challenge.revision) updatedStageIds.add(restored.challenge.id);
+  }
+  const lastDifficulty = read(DIFFICULTY_KEY);
+  const hasOriginalProgress = challengeStates.original || E.CHALLENGE_TRACKS.original.stages.some(stage => progress[stage.id]);
+  let difficulty = Object.hasOwn(challengeKeys, lastDifficulty) ? lastDifficulty : (hasOriginalProgress ? 'original' : 'easy');
+  function currentTrack() { return E.CHALLENGE_TRACKS[difficulty]; }
+  function resumeChallenge(level) {
+    return challengeStates[level] || E.newChallenge(E.CHALLENGE_TRACKS[level].stages[unlockedStage(level)].id);
+  }
   best = Math.max(best, classicState.score);
-  state = read(MODE_KEY) === 'challenge' ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
+  state = read(MODE_KEY) === 'challenge' ? resumeChallenge(difficulty) : classicState;
   const cells = [], previewCells = new Set(), boardValues = [];
   let boardLanguage = '', dragFrame = 0, dragPoint = null;
   for (let r = 0; r < E.SIZE; r++) {
@@ -92,21 +112,30 @@
       const rows = Math.max(1, Math.min(2, Math.floor((list.clientHeight + 8) / (innerHeight <= 450 ? 104 : 168))));
       list.style.setProperty('--stage-columns', columns); list.style.setProperty('--stage-rows', rows);
       const count = columns * rows;
-      if (count !== STAGES_PER_PAGE) { const start = stageCardPage * STAGES_PER_PAGE; STAGES_PER_PAGE = count; stageCardPage = Math.floor(start / count); renderStages(); }
+      if (count !== STAGES_PER_PAGE) {
+        const current = Array.from(list.children).findIndex(card => card.classList.contains('current'));
+        const anchor = stageCardPage * STAGES_PER_PAGE + Math.max(0, current);
+        STAGES_PER_PAGE = count; stageCardPage = Math.floor(anchor / count); renderStages();
+      }
     }
   }
   V.beforeFit(fitGameBoard);
   function save() {
     ensureRoundId(state);
     if (state.challenge) {
-      challengeState = state;
       const result = E.challengeStatus(state);
+      difficulty = result.stage.difficulty;
+      challengeStates[difficulty] = state;
       if (result.status === 'won') {
-        const old = progress[result.stage.id];
+        const records = readRecords(difficulty);
+        const old = records[result.stage.id] || progress[result.stage.id];
         progress[result.stage.id] = { stars: Math.max(old?.stars || 0, result.stars),
           moves: Math.min(old?.moves ?? Infinity, state.moves), score: Math.max(old?.score || 0, state.score) };
+        records[result.stage.id] = progress[result.stage.id];
+        write(recordKeys[difficulty], JSON.stringify(records));
       }
-      write(CHALLENGE_KEY, JSON.stringify(state)); write(PROGRESS_KEY, JSON.stringify(progress));
+      write(challengeKeys[difficulty], JSON.stringify(state));
+      write(DIFFICULTY_KEY, difficulty);
     } else {
       classicState = state; write(SAVE_KEY, JSON.stringify(state)); write(BEST_KEY, String(best));
     }
@@ -173,11 +202,10 @@
   }
   A.on('status', renderAds);
   A.on('reward', receiveAdReward);
-  A.on('shown', message => {
-    if (!['rewarded', 'interstitial'].includes(message.format)) return;
-    adPolicy = P.shown(adPolicy, Date.now(), message.format);
-    write(AD_POLICY_KEY, JSON.stringify(adPolicy));
-  });
+  function saveAdPolicy(next) {
+    adPolicy = next;
+    write(AD_POLICY_KEY, JSON.stringify(next));
+  }
   function updateSound() {
     const b = $('sound-button');
     b.setAttribute('aria-pressed', String(sound));
@@ -265,6 +293,9 @@
     const left = state.tray.filter(Boolean).length;
     $('tray-count').textContent = count > 1 ? t('{count}개 남음', {count:left}) + ' · ' + (trayPage + 1) + ' / ' + count : t('{count}개 남음', {count:left});
   }
+  function nextCutHint() {
+    return t('다음 자르기까지 {points}점', { points: formatNumber(E.pointsToNextCut(state.cutProgress)) });
+  }
   function renderStats() {
     $('score').textContent = formatNumber(state.score);
     $('best-score').textContent = formatNumber(state.challenge ? progress[state.challenge.id]?.score || 0 : best);
@@ -282,7 +313,11 @@
     cutButton.classList.toggle('rescue', !state.over && !E.hasMoves(state.board, state.tray));
     cutButton.setAttribute('aria-pressed', String(cutPicking));
     cutButton.setAttribute('aria-label', noCuts ? t('컷 없이 도전하는 스테이지') : t('{action}, {count}회 남음', { action: cutPicking ? t('자를 블록 선택 취소') : t('블록 자르기'), count: state.cutsLeft }));
-    cutButton.title = noCuts ? t('이 스테이지는 자르기 없이 도전해요.') : state.challenge ? t('블록 자르기 (C)') : t('블록 자르기 (C) · {score}점마다 +1회', { score: formatNumber(E.CUT_REWARD_SCORE) });
+    if (state.challenge) {
+      cutButton.title = noCuts ? t('이 스테이지는 자르기 없이 도전해요.') : t('블록 자르기 (C)');
+    } else {
+      cutButton.title = t('블록 자르기 (C)') + ' · ' + nextCutHint();
+    }
   }
   function setHint(message, warning = false, temporary = false) {
     clearTimeout(hintTimer);
@@ -297,7 +332,28 @@
     if (state.over) return setHint(t('놓을 공간이 없어요. 새 게임으로 다시 도전하세요.'), true);
     if (cutPicking) return setHint(t('아래에서 자를 블록을 고르세요 · Esc로 취소'));
     if (!E.hasMoves(state.board, state.tray)) return setHint(t('아직 끝이 아니에요! 블록을 잘라 공간에 맞춰보세요.'), true);
-    setHint('');
+    setHint(!state.challenge && $('reward-cut-button').hidden ? nextCutHint() : '');
+  }
+  function goalAction(goal, compact = false) {
+    const count = formatNumber(goal.target);
+    switch (goal.metric) {
+      case 'lines': return compact ? t('누적 {count}줄', { count }) : goal.target === 1 ? t('한 줄 지우기') : t('줄 {count}개 지우기', { count });
+      case 'maxBurst': return compact ? t('동시 {count}줄', { count }) : t('한 번에 {count}줄 지우기', { count });
+      case 'maxCombo': return compact ? t('{count}배 콤보', { count }) : t('콤보 {count}배 만들기', { count });
+      case 'score': return compact ? t('{count}점', { count }) : t('총 {count}점 얻기', { count });
+      case 'allClears': return compact ? t('전체 비우기') : t('보드의 블록 모두 지우기');
+    }
+  }
+  function objectiveText(result) {
+    if (result.status === 'won') return t('모든 목표를 달성했어요.');
+    const goals = result.goals.filter(goal => goal.value < goal.target).map(goal => {
+      if (goal.metric === 'lines' && goal.value > 0) {
+        const left = goal.target - goal.value;
+        return left === 1 ? t('한 줄 더 지우기') : t('줄 {count}개 더 지우기', { count: left });
+      }
+      return goalAction(goal, result.goals.length >= 3);
+    }).join(' · ');
+    return result.status === 'failed' ? t('남은 목표 · {goals}', { goals }) : t('{moves}회 안에 {goals}', { moves: result.movesLeft, goals });
   }
   function renderChallenge() {
     const result = E.challengeStatus(state), active = !!result;
@@ -308,12 +364,12 @@
     $('restart-option-label').textContent = active ? t('다시 도전') : t('새 게임');
     if (!result) return;
     const { stage, goals, movesLeft } = result;
-    $('stage-number').textContent = `CH ${String(stage.chapter).padStart(2, '0')} · STAGE ${String(stage.number).padStart(3, '0')} / ${E.CHALLENGES.length}`;
+    $('stage-number').textContent = `${t(difficultyNames[stage.difficulty])} · STAGE ${String(stage.number).padStart(3, '0')} / ${currentTrack().stages.length}`;
     $('stage-title').textContent = t(stage.title);
     $('moves-left').textContent = movesLeft; $('moves-total').textContent = t('/ {count}회', { count: stage.moves });
     $('moves-counter').classList.toggle('low', movesLeft <= 2 && result.status !== 'won');
-    $('challenge-tip').textContent = result.status === 'won' ? t('★ {count}개 획득 · 스테이지 버튼에서 다음 도전을 골라보세요.', { count: result.stars }) : t('★★★ {moves}회 이내 · {subtitle}', { moves: stage.par, subtitle: t(stage.subtitle) });
-    $('challenge-update-note').hidden = !challengeUpdated || state.moves > 0 || stage.id !== savedChallenge?.challenge?.id;
+    $('objective-text').textContent = objectiveText(result);
+    $('challenge-update-note').hidden = state.moves > 0 || !updatedStageIds.has(stage.id);
     renderGoals($('challenge-goals'), goals);
   }
   function renderGoals(container, goals) {
@@ -533,11 +589,12 @@
     gain.classList.remove('pop'); void gain.offsetWidth; gain.classList.add('pop');
     gainTimer = setTimeout(() => gain.classList.remove('pop'), 1150);
     if (result.cleared.count) {
-      lock = true; celebrate(result); playTone('clear');
+      lock = !reduceMotion; celebrate(result); playTone('clear');
       setHint(result.allClear ? t('완벽해요! 보드를 전부 비워서 +300점') : t('{lines}줄 클리어! 콤보 ×{combo}', { lines: result.cleared.count, combo: state.combo }), false, true);
-      clearTimeout(unlockTimer); unlockTimer = setTimeout(() => { lock = false; }, reduceMotion ? 0 : 420);
+      clearTimeout(unlockTimer);
+      if (lock) unlockTimer = setTimeout(() => { lock = false; }, 420);
     } else playTone('place');
-    const cutRewardMessage = result.cutsEarned ? t('{score}점 달성! 자르기 +{count}회', { score: formatNumber(Math.floor(state.score / E.CUT_REWARD_SCORE) * E.CUT_REWARD_SCORE), count: result.cutsEarned }) : '';
+    const cutRewardMessage = result.cutsEarned ? t('자르기 +{count}회', { count: result.cutsEarned }) + ' · ' + nextCutHint() : '';
     if (cutRewardMessage) setHint(cutRewardMessage, false, true);
     const challenge = E.challengeStatus(state);
     announce([
@@ -697,22 +754,24 @@
       event.preventDefault(); commit(cursor.row, cursor.col);
     }
   });
+  function showPendingResult() {
+    if (!state.over || state.adEndHandled) return false;
+    showGameOver();
+    return true;
+  }
   async function showGameOver() {
     if (adBusy || gameScreen.hidden || !state.over || anyDialog()) return;
-    const ended = state, result = E.challengeStatus(state);
+    const ended = state;
     if (!state.adEndHandled) {
       state.adEndHandled = true; save();
-      // Failures/retries never trigger an interstitial. A recoverable classic
-      // round offers its optional reward without an additional forced ad.
-      if (A.supported && (!result || result.status === 'won')) {
-        const decision = P.finishRound(adPolicy, Date.now(), {
-          mode: state.challenge ? 'challenge' : 'classic',
-          rewarded: state.rewardedCutUsed === true, recoverable: E.canRewardCut(state)
-        });
-        adPolicy = decision.state; write(AD_POLICY_KEY, JSON.stringify(adPolicy));
+      if (A.supported) {
+        const decision = P.finishRound(adPolicy, ended.challenge ? 'challenge' : 'classic');
+        saveAdPolicy(decision.state);
         if (decision.eligible && A.status.interstitialReady) {
           setAdBusy(true);
-          try { await A.interstitial(state.adRoundId); } finally { setAdBusy(false); }
+          try {
+            await A.interstitial(ended.adRoundId, ended.challenge ? () => saveAdPolicy(P.restore()) : undefined);
+          } finally { setAdBusy(false); }
         }
       }
     }
@@ -733,40 +792,45 @@
     $('effects').replaceChildren(); $('score-gain').textContent = ''; $('score-gain').classList.remove('pop');
     board.removeAttribute('aria-activedescendant'); save(); render(); fitGameBoard(); board.focus({ preventScroll: true });
     const challenge = E.challengeStatus(state);
-    announce(challenge ? `${t(challenge.stage.title)}. ${t(challenge.stage.subtitle)} ${t('남은 배치 {count}회.', { count: challenge.movesLeft })}` : t('클래식 모드입니다. 블록을 선택하세요.'));
+    announce(challenge ? `${t(challenge.stage.title)}. ${objectiveText(challenge)}` : t('클래식 모드입니다. 블록을 선택하세요.'));
     if (state.over) endTimer = setTimeout(showGameOver, 150);
   }
   function restart() {
     activate(state.challenge ? E.newChallenge(state.challenge.id) : E.newGame());
   }
   function showStages() {
-    if (lock || anyDialog()) return;
+    if (anyDialog() || showPendingResult() || lock) return;
     cancelDrag(); selected = null; cutPicking = false; render();
-    const currentIndex = E.CHALLENGES.findIndex(stage => stage.id === state.challenge?.id);
+    const currentIndex = currentTrack().stages.findIndex(stage => stage.id === state.challenge?.id);
     stagePage = Math.floor(Math.max(0, currentIndex < 0 ? unlockedStage() : currentIndex) / E.CHAPTER_SIZE);
     stageCardPage = Math.floor(Math.max(0, currentIndex < 0 ? unlockedStage() : currentIndex) % E.CHAPTER_SIZE / STAGES_PER_PAGE);
     renderStages(); $('stages-dialog').showModal();
   }
   function renderStages() {
     const list = $('stage-list'); list.replaceChildren();
-    const chapter = E.CHAPTERS[stagePage], start = stagePage * E.CHAPTER_SIZE;
-    const stages = E.CHALLENGES.slice(start, start + E.CHAPTER_SIZE), unlocked = unlockedStage();
-    $('stages-completed').textContent = t('{count} / {total} 클리어', { count: Object.keys(progress).length, total: E.CHALLENGES.length });
-    $('stars-collected').textContent = `★ ${Object.values(progress).reduce((sum, record) => sum + record.stars, 0)} / ${E.CHALLENGES.length * 3}`;
+    const track = currentTrack(), chapter = track.chapters[stagePage], start = stagePage * E.CHAPTER_SIZE;
+    const stages = track.stages.slice(start, start + E.CHAPTER_SIZE), unlocked = unlockedStage();
+    const levelName = t(difficultyNames[difficulty]);
+    $('change-difficulty').textContent = levelName + ' ▾';
+    $('change-difficulty').setAttribute('aria-label', t('난이도 변경') + ' · ' + levelName);
+    $('change-difficulty').title = t('난이도 변경');
+    const records = track.stages.map(stage => progress[stage.id]).filter(Boolean);
+    $('stages-completed').textContent = t('{count} / {total} 클리어', { count: records.length, total: track.stages.length });
+    $('stars-collected').textContent = `★ ${records.reduce((sum, record) => sum + record.stars, 0)} / ${track.stages.length * 3}`;
     const chooser = $('chapter-select'); chooser.replaceChildren();
-    E.CHAPTERS.forEach((item, index) => {
+    track.chapters.forEach((item, index) => {
       const option = document.createElement('option'); option.value = index;
       option.textContent = `${String(item.id).padStart(2, '0')}. ${t(item.title)} · ${item.start}–${item.end}`;
       chooser.append(option);
     });
     chooser.value = stagePage;
     $('chapter-prev').disabled = stagePage === 0;
-    $('chapter-next').disabled = stagePage === E.CHAPTERS.length - 1;
+    $('chapter-next').disabled = stagePage === track.chapters.length - 1;
     $('chapter-title').textContent = t(chapter.title);
     $('chapter-difficulty').textContent = t(chapter.difficulty);
     $('chapter-description').textContent = t(chapter.description);
     $('chapter-progress').textContent = `${t('{count} / {total} 클리어', { count: stages.filter(stage => progress[stage.id]).length, total: stages.length })} · ★ ${stages.reduce((sum, stage) => sum + (progress[stage.id]?.stars || 0), 0)} / ${stages.length * 3}`;
-    $('chapter-position').textContent = t('{count} / {total} 챕터', { count: stagePage + 1, total: E.CHAPTERS.length });
+    $('chapter-position').textContent = t('{count} / {total} 챕터', { count: stagePage + 1, total: track.chapters.length });
     const pageStart = stageCardPage * STAGES_PER_PAGE;
     const pageCount = Math.ceil(stages.length / STAGES_PER_PAGE);
     $('stages-prev').disabled = stageCardPage === 0;
@@ -784,8 +848,9 @@
       const stars = document.createElement('span'); stars.className = 'stage-stars'; stars.textContent = '★'.repeat(record?.stars || 0) + '☆'.repeat(3 - (record?.stars || 0)); stars.setAttribute('aria-label', t('별 {count}개', { count: record?.stars || 0 }));
       top.append(number, stars);
       const title = document.createElement('strong'); title.textContent = t(stage.title);
-      const goal = document.createElement('span'); goal.className = 'stage-card-goal'; goal.textContent = stage.goals.map(item => `${t(item.label)} ${formatNumber(item.target)}`).join(' · ');
-      const detail = document.createElement('span'); detail.className = 'stage-card-detail'; detail.textContent = t('{moves}회 배치 · 컷 {cuts}회', { moves: stage.moves, cuts: stage.cuts });
+      const goal = document.createElement('span'); goal.className = 'stage-card-goal'; goal.textContent = stage.goals.map(g => goalAction(g, stage.goals.length >= 3)).join(' · ');
+      const detail = document.createElement('span'); detail.className = 'stage-card-detail';
+      detail.textContent = t('제한 {moves}수 · 컷 {cuts} · ★★★ {par}수', { moves: stage.moves, cuts: stage.cuts, par: stage.par });
       const action = document.createElement('span'); action.className = 'stage-card-action';
       action.textContent = button.disabled ? t('이전 스테이지를 클리어하세요') : current && !state.over ? t('이어하기 →') : record ? t('다시 도전 →') : t('도전하기 →');
       button.append(top, title, goal, detail, action);
@@ -798,8 +863,8 @@
     scheduleBoardFit();
   }
   function changeChapter(page) {
-    stagePage = Math.max(0, Math.min(E.CHAPTERS.length - 1, page)); stageCardPage = 0;
-    renderStages(); announce(`${t(E.CHAPTERS[stagePage].title)}. ${$('chapter-progress').textContent}`);
+    stagePage = Math.max(0, Math.min(currentTrack().chapters.length - 1, page)); stageCardPage = 0;
+    renderStages(); announce(`${t(currentTrack().chapters[stagePage].title)}. ${$('chapter-progress').textContent}`);
   }
   function jumpToStage(index) {
     stagePage = Math.floor(index / E.CHAPTER_SIZE);
@@ -811,14 +876,14 @@
   function showChallengeResult() {
     const result = E.challengeStatus(state);
     if (!result || result.status === 'playing') return;
-    const won = result.status === 'won', index = E.CHALLENGES.indexOf(result.stage), last = index === E.CHALLENGES.length - 1;
+    const track = currentTrack(), won = result.status === 'won', index = result.stage.number - 1, last = index === track.stages.length - 1;
     const chapterEnd = (index + 1) % E.CHAPTER_SIZE === 0;
     $('challenge-result-dialog').classList.toggle('success', won);
-    $('challenge-result-eyebrow').textContent = won ? last ? 'ALL STAGES CLEAR' : chapterEnd ? 'CHAPTER CLEAR' : 'STAGE CLEAR' : 'TRY AGAIN';
-    $('challenge-result-title').textContent = won ? last ? t('200번째 빛을 완성했어요!') : chapterEnd ? t('챕터 클리어!') : t('스테이지 클리어!') : t('한 번 더 도전해 볼까요?');
+    $('challenge-result-eyebrow').textContent = won ? last ? `STAGE ${result.stage.number} / ${track.stages.length}` : chapterEnd ? 'CHAPTER CLEAR' : 'STAGE CLEAR' : 'TRY AGAIN';
+    $('challenge-result-title').textContent = won ? last ? t('{difficulty} 완주!', { difficulty: t(difficultyNames[difficulty]) }) : chapterEnd ? t('챕터 클리어!') : t('스테이지 클리어!') : t('한 번 더 도전해 볼까요?');
     $('result-stars').textContent = won ? '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars) : '↻';
     $('result-stars').setAttribute('aria-label', won ? t('별 {count}개 획득', { count: result.stars }) : t('다시 도전'));
-    $('challenge-result-message').textContent = won ? last ? t('{count}개의 도전을 모두 완성했어요. 모든 스테이지에서 별 3개에 도전해 보세요.', { count: E.CHALLENGES.length }) : chapterEnd ? t('{title} 완료! 다음 챕터가 열렸어요.', { title: t(E.CHAPTERS[result.stage.chapter - 1].title) }) : t('{title} 성공! 다음 스테이지가 열렸어요.', { title: t(result.stage.title) }) : result.reason === 'moves' ? t('배치 횟수를 모두 사용했어요. 같은 보드와 블록으로 다시 도전할 수 있어요.') : t('남은 컷으로도 놓을 수 있는 조각이 없어요. 배치 순서를 바꿔보세요.');
+    $('challenge-result-message').textContent = won ? last ? t('{difficulty} 스테이지 {count}개를 모두 클리어했어요.', { difficulty: t(difficultyNames[difficulty]), count: track.stages.length }) : chapterEnd ? t('{title} 완료! 다음 챕터가 열렸어요.', { title: t(track.chapters[result.stage.chapter - 1].title) }) : t('{title} 성공! 다음 스테이지가 열렸어요.', { title: t(result.stage.title) }) : result.reason === 'moves' ? t('배치 횟수를 모두 사용했어요. 같은 보드와 블록으로 다시 도전할 수 있어요.') : t('남은 컷으로도 놓을 수 있는 조각이 없어요. 배치 순서를 바꿔보세요.');
     renderGoals($('result-goals'), result.goals);
     $('result-moves').textContent = t('{used} / {total}회', { used: state.moves, total: result.stage.moves });
     $('result-score').textContent = formatNumber(state.score);
@@ -828,7 +893,7 @@
       longLabel.className = 'full-action-label'; shortLabel.className = 'compact-action-label';
       longLabel.textContent = full; shortLabel.textContent = short; button.setAttribute('aria-label', full); button.replaceChildren(longLabel, shortLabel);
     };
-    actionLabel('challenge-next', won ? last ? t('전체 스테이지 보기') : chapterEnd ? t('다음 챕터로 →') : t('다음 스테이지 →') : t('다시 도전'), t(won ? last ? '목록' : '다음' : '재도전'));
+    actionLabel('challenge-next', won ? last ? t('난이도 선택') : chapterEnd ? t('다음 챕터로 →') : t('다음 스테이지 →') : t('다시 도전'), t(won ? last ? '난이도' : '다음' : '재도전'));
     actionLabel('challenge-retry', t('다시 도전'), t('재도전'));
     actionLabel('challenge-stages', t('스테이지 선택'), t('목록'));
     $('challenge-retry').hidden = !won;
@@ -844,10 +909,8 @@
     $('classic-choice-record').textContent = t('{score}점', { score: formatNumber(best) });
     $('classic-choice-status').textContent = !classicState.over && classicState.moves > 0 ? t('진행 중 · {score}점', { score: formatNumber(classicState.score) }) : t('기본 컷 {count}회', { count: E.CUTS_PER_GAME });
     $('classic-choice-action').textContent = classicState.over ? t('결과 보기') : classicState.moves > 0 ? t('계속하기') : t('시작');
-    $('choice-stage-total').textContent = t('{count}개 스테이지', { count: E.CHALLENGES.length });
     $('challenge-choice-record').textContent = `${Object.keys(progress).length} / ${E.CHALLENGES.length}`;
-    $('challenge-choice-status').textContent = t('★ {stars} / {total} · {chapters}개 챕터', { stars, total: E.CHALLENGES.length * 3, chapters: E.CHAPTERS.length });
-    $('challenge-choice-action').textContent = challengeState?.over ? t('결과 보기') : challengeState?.moves > 0 ? t('이어하기') : t('도전');
+    $('challenge-choice-status').textContent = `★ ${stars} / ${formatNumber(E.CHALLENGES.length * 3)}`;
   }
   function showModeSelection() {
     if (anyDialog()) return;
@@ -857,11 +920,22 @@
     $('mode-select-heading').focus({ preventScroll: true });
     announce(t('클래식 또는 챌린지 모드를 선택하세요. 진행 중인 플레이는 각각 저장되어 있어요.'));
   }
-  function enterGame(challenge) {
-    if (modeScreen.hidden || anyDialog()) return;
+  function enterGame(next) {
     save();
-    const next = challenge ? challengeState || E.newChallenge(E.CHALLENGES[unlockedStage()].id) : classicState;
     showScreen(gameScreen); activate(next);
+  }
+  function showDifficulties() {
+    for (const level of Object.keys(difficultyNames)) {
+      const stages = E.CHALLENGE_TRACKS[level].stages;
+      const result = E.challengeStatus(resumeChallenge(level));
+      const cleared = stages.filter(stage => progress[stage.id]).length;
+      $(level + '-choice-progress').textContent = t('스테이지 {number} · {count} / {total} 클리어', {
+        number: String(result.stage.number).padStart(3, '0'), count: cleared, total: stages.length
+      });
+      $(level + '-choice-goal').textContent = objectiveText(result);
+    }
+    $('difficulty-dialog').showModal();
+    $('play-' + difficulty).focus({ preventScroll: true });
   }
   function returnToTitle() {
     if (anyDialog()) return;
@@ -871,13 +945,19 @@
   }
   const showHelp = () => { cancelDrag(); $('rules-dialog').showModal(); };
   $('options-button').addEventListener('click', () => {
-    if (adBusy || gameScreen.hidden || anyDialog()) return;
+    if (adBusy || gameScreen.hidden || anyDialog() || showPendingResult()) return;
     cancelDrag(); $('options-dialog').showModal();
   });
   $('start-game-button').addEventListener('click', showModeSelection);
   $('mode-home-button').addEventListener('click', () => { $('options-dialog').close(); showModeSelection(); });
-  $('choose-classic').addEventListener('click', () => enterGame(false));
-  $('choose-challenge').addEventListener('click', () => enterGame(true));
+  $('choose-classic').addEventListener('click', () => enterGame(classicState));
+  $('choose-challenge').addEventListener('click', showDifficulties);
+  for (const level of Object.keys(difficultyNames)) {
+    $('play-' + level).addEventListener('click', () => {
+      $('difficulty-dialog').close(); enterGame(resumeChallenge(level));
+    });
+  }
+  $('change-difficulty').addEventListener('click', () => { $('stages-dialog').close(); showDifficulties(); });
   $('title-help-button').addEventListener('click', showHelp);
   $('help-button').addEventListener('click', showHelp);
   $('privacy-policy-button').addEventListener('click', () => $('privacy-policy-dialog').showModal());
@@ -889,13 +969,13 @@
     if (state.over || (state.moves === 0 && state.cutsLeft === cutLimit)) restart();
     else {
       $('restart-title').textContent = state.challenge ? t('같은 퍼즐에 다시 도전할까요?') : t('새롭게 시작할까요?');
-      $('restart-description').textContent = state.challenge ? t('현재 도전은 초기화되고, 획득한 별과 클리어 기록은 그대로 남아요.') : t('현재 플레이는 초기화되고, 최고 기록은 그대로 남아요.');
+      $('restart-description').textContent = state.challenge ? t('현재 도전은 초기화되고, 획득한 별과 클리어 기록은 그대로 남아요.') : t('새 보드에서 자르기 3회로 시작해요. 첫 보상은 1,000점이고 최고 기록은 보관돼요.');
       $('confirm-restart').textContent = state.challenge ? t('다시 도전') : t('새 게임 시작');
       $('restart-dialog').showModal();
     }
   });
   $('goals-button').addEventListener('click', () => {
-    const result = E.challengeStatus(state); if (!result || anyDialog()) return;
+    const result = E.challengeStatus(state); if (!result || anyDialog() || showPendingResult()) return;
     renderGoals($('goals-detail'), result.goals); $('goals-tip').textContent = t(result.stage.hint); $('goals-dialog').showModal();
   });
   $('pieces-toggle').addEventListener('click', () => {
@@ -910,15 +990,15 @@
   $('chapter-prev').addEventListener('click', () => changeChapter(stagePage - 1));
   $('chapter-next').addEventListener('click', () => changeChapter(stagePage + 1));
   $('chapter-select').addEventListener('change', event => changeChapter(Number(event.target.value)));
-  $('go-current-stage').addEventListener('click', () => jumpToStage(Math.max(0, E.CHALLENGES.findIndex(stage => stage.id === state.challenge?.id))));
+  $('go-current-stage').addEventListener('click', () => jumpToStage(Math.max(0, currentTrack().stages.findIndex(stage => stage.id === state.challenge?.id))));
   $('go-next-stage').addEventListener('click', () => jumpToStage(unlockedStage()));
   $('challenge-retry').addEventListener('click', restart);
   $('challenge-stages').addEventListener('click', () => { $('challenge-result-dialog').close(); showStages(); });
   $('challenge-next').addEventListener('click', () => {
-    const result = E.challengeStatus(state), index = E.CHALLENGES.indexOf(result.stage);
+    const result = E.challengeStatus(state), index = result.stage.number - 1;
     if (result.status !== 'won') restart();
-    else if (index < E.CHALLENGES.length - 1) activate(E.newChallenge(E.CHALLENGES[index + 1].id));
-    else { $('challenge-result-dialog').close(); showStages(); }
+    else if (index < currentTrack().stages.length - 1) activate(E.newChallenge(currentTrack().stages[index + 1].id));
+    else { $('challenge-result-dialog').close(); showDifficulties(); }
   });
   $('confirm-restart').addEventListener('click', restart); $('play-again').addEventListener('click', restart);
   $('cut-button').addEventListener('click', startCut); $('confirm-cut').addEventListener('click', confirmCut);

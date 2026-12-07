@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const I = require('../dist/i18n.js');
-const catalog = require('../dist/challenges.js');
+const catalogs = [require('../dist/challenges.js'), require('../dist/easy-challenges.js')];
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'dist', name), 'utf8');
 const placeholders = text => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]))].sort();
 
@@ -28,14 +28,14 @@ test('all translations retain the source placeholders and contain no untranslate
 });
 
 test('every chapter, stage, objective, and hint is translated without changing the puzzle catalog', () => {
-  const original = JSON.stringify(catalog);
+  const original = JSON.stringify(catalogs);
   for (const language of ['en', 'ja', 'zh-Hans']) {
     I.setLanguage(language, false);
-    const content = catalog.chapters.flatMap(c => [c.title, c.difficulty, c.description])
-      .concat(catalog.stages.flatMap(s => [s.title, s.subtitle, s.hint, ...s.goals.map(g => g.label)]));
+    const content = catalogs.flatMap(catalog => catalog.chapters.flatMap(c => [c.title, c.difficulty, c.description])
+      .concat(catalog.stages.flatMap(s => [s.title, s.subtitle, s.hint, ...s.goals.map(g => g.label)])));
     for (const text of content) assert.doesNotMatch(I.t(text), /[가-힣]|\{\w+\}/, `${language}: ${text}`);
   }
-  assert.equal(JSON.stringify(catalog), original);
+  assert.equal(JSON.stringify(catalogs), original);
   I.setLanguage('ko', false);
 });
 

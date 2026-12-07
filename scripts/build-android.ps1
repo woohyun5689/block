@@ -36,7 +36,7 @@ try {
     } finally { Pop-Location }
 
     $taskApk = Join-Path $taskProject 'android\app\build\outputs\apk\debug\app-debug.apk'
-    $taskSigner = Join-Path $env:ANDROID_HOME 'build-tools\35.0.0\apksigner.bat'
+    $taskSigner = Join-Path $env:ANDROID_HOME 'build-tools\36.0.0\apksigner.bat'
     & $taskSigner verify --verbose $taskApk
     if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 

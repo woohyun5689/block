@@ -17,7 +17,7 @@
     start() { send({ action: 'ready' }); },
     refresh() { send({ action: 'refresh' }); },
     reward(roundId) { return request('rewarded', roundId); },
-    interstitial(roundId) { return request('interstitial', roundId); },
+    interstitial(roundId, onShown) { return request('interstitial', roundId, onShown); },
     privacy() { return request('privacy'); },
     acknowledge(token) { send({ action: 'ackReward', token }); }
   };
@@ -26,7 +26,7 @@
     if (!client.supported) return false;
     try { bridge.postMessage(JSON.stringify(message)); return true; } catch { return false; }
   }
-  function request(action, roundId) {
+  function request(action, roundId, onShown) {
     if (!client.supported || pending.size) return Promise.resolve({ status: 'unavailable' });
     const id = `request_${Date.now()}_${++serial}`;
     return new Promise(resolve => {
@@ -34,7 +34,7 @@
         pending.delete(id);
         resolve({ status: 'unavailable' });
       }, 4000);
-      pending.set(id, { resolve, timer });
+      pending.set(id, { resolve, timer, action, onShown });
       if (!send({ action, id, roundId, expiresAt: Date.now() + 3500 })) finish(id, { status: 'unavailable' });
     });
   }
@@ -53,7 +53,10 @@
     } else if (message.type === 'shown') {
       const call = pending.get(message.id);
       // Never time out into gameplay while a native full-screen ad is visible.
-      if (call) timers.clearTimeout(call.timer);
+      if (!call || call.action !== message.format || call.shown) return;
+      timers.clearTimeout(call.timer);
+      call.shown = true;
+      call.onShown?.();
       emit('shown', message);
     } else if (message.type === 'reward') emit('reward', message.receipt);
     else if (message.type === 'result') finish(message.id, message);
